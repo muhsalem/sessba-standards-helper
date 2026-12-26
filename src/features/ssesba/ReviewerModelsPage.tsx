@@ -12,7 +12,7 @@ import { getMyRoles } from "@/lib/waqf-review.functions";
 import { listReviewerModels, saveReviewerModel } from "@/lib/reviewer-models.functions";
 import { calculateModel, documentKinds, documentText, documentTitles, financialFields, initialModel, modelPayloadSchema, modelReady, modelTemplates } from "@/lib/reviewer-models";
 import type { ModelKey, ModelPayload } from "@/lib/reviewer-models";
-import { axes, gateChecks, ineligibleLabels, methodologyVersion, riskTiers, screenBases, screenLabel } from "@/lib/ssesba-data";
+import { axes, gateChecks, ineligibleLabels, methodologyVersion, riskTiers, screeningOutcomes, screenBases, screenLabel } from "@/lib/ssesba-data";
 import type { Lang } from "@/lib/ssesba-data";
 
 type SavedRow = Awaited<ReturnType<typeof listReviewerModels>>[number];
@@ -68,13 +68,6 @@ export function ReviewerModelsPage({ lang }: { lang: Lang }) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = `SSESBA-${key}-${kind}-v${version}.txt`; anchor.click(); URL.revokeObjectURL(url);
   }
-  const verdicts: Record<string, string> = {
-    approved: t("مقبول وفق المصفوفة — استرشادي", "Accepted by matrix — indicative"),
-    approved_conditional: t("مقبول بقيود — استرشادي", "Accepted with restrictions — indicative"),
-    conditional: t("قبول مشروط — استرشادي", "Conditional acceptance — indicative"),
-    remediation: t("يتطلب معالجة — استرشادي", "Remediation required — indicative"),
-    rejected: t("غير مقبول وفق المصفوفة — استرشادي", "Not accepted by matrix — indicative"),
-  };
   return <SiteShell lang={lang} eyebrow={t("ملفات المراجع", "Reviewer files")} title={t("نماذج التقييم الموثّقة", "Documented assessment models")}>
     <section className="mx-auto max-w-7xl px-5 py-8">
       <Link to={en ? "/en/review" : "/review"} className="text-sm underline">{t("العودة إلى لوحة المراجعة", "Back to review desk")}</Link>
@@ -116,7 +109,7 @@ export function ReviewerModelsPage({ lang }: { lang: Lang }) {
             </section>
             <div className="mt-6 flex flex-wrap gap-3"><Button variant="outline" disabled={busy} onClick={() => persist(false)}><Save />{t("حفظ المسودة", "Save draft")}</Button><Button disabled={busy || !modelReady(payload)} onClick={() => persist(true)}><ClipboardCheck />{busy ? t("جارٍ الحفظ…", "Saving…") : t("حساب وحفظ التقييم", "Calculate and save assessment")}</Button></div>
             {!modelReady(payload) && <p className="mt-3 text-sm text-muted-foreground">{t("التقييم معلق حتى استكمال بيانات الكيان والوثائق وأدلة البوابة والمحاور والأرقام المالية وتعليل المخاطر.", "Assessment pending entity details, documents, gate and axis evidence, financial figures and risk rationale.")}</p>}
-            {result && <section aria-label={t("نتيجة التقييم", "Assessment result")} className="mt-8 border-t-2 border-brand-gold pt-6"><h3 className="text-xl font-semibold">{t("نتيجة استرشادية محفوظة", "Saved indicative result")}</h3><div className="mt-5 grid gap-5 sm:grid-cols-3"><div><p className="text-sm text-muted-foreground">{t("الدرجة المرجحة", "Weighted score")}</p><b className="text-3xl">{result.score}/100</b></div><div><p className="text-sm text-muted-foreground">{t("مستوى الامتثال العددي", "Numerical compliance level")}</p><b>{result.level[lang]}</b></div><div><p className="text-sm text-muted-foreground">{t("الحكم وفق المخاطر والبوابة", "Verdict after risk and gate")}</p><b>{result.ineligibleReason ? ineligibleLabels[result.ineligibleReason][lang] : verdicts[result.verdict]}</b></div></div><div className="mt-6 grid gap-3">{result.screens.map(s => <p key={s.screen.id} className="text-sm">{screenLabel(s.screen, payload.basis, lang)}: {s.ratio ?? "—"}% · {s.passed === null ? "—" : s.passed ? t("ضمن الحد", "Within limit") : t("تجاوز الحد", "Limit exceeded")}</p>)}</div><p className="mt-4 text-sm text-muted-foreground">{t("النتيجة الحسابية لا تُغني عن مراجعة الهيئة الشرعية ولا تمنح اعتمادًا نهائيًا.", "The calculated result does not replace Shariah-board review or grant final accreditation.")}</p></section>}
+            {result && <section aria-label={t("نتيجة التقييم", "Assessment result")} className="mt-8 border-t-2 border-brand-gold pt-6"><h3 className="text-xl font-semibold">{t("نتيجة استرشادية محفوظة", "Saved indicative result")}</h3><div className="mt-5 grid gap-5 sm:grid-cols-3"><div><p className="text-sm text-muted-foreground">{t("الدرجة المرجحة", "Weighted score")}</p><b className="text-3xl">{result.score}/100</b></div><div><p className="text-sm text-muted-foreground">{t("مستوى الامتثال العددي", "Numerical compliance level")}</p><b>{result.level?.[lang] ?? "—"}</b></div><div><p className="text-sm text-muted-foreground">{t("نتيجة الفحص الأولي", "Preliminary screening outcome")}</p><b>{result.ineligibleReason ? ineligibleLabels[result.ineligibleReason][lang] : screeningOutcomes[result.outcome][lang]}</b></div></div><div className="mt-6 grid gap-3">{result.screens.map(s => <p key={s.screen.id} className="text-sm">{screenLabel(s.screen, payload.basis, lang)}: {s.ratio ?? "—"}% · {s.passed === null ? "—" : s.passed ? t("ضمن الحد", "Within limit") : t("تجاوز الحد", "Limit exceeded")}</p>)}</div><p className="mt-4 text-sm text-muted-foreground">{t("النتيجة الحسابية لا تُغني عن مراجعة الهيئة الشرعية ولا تمنح اعتمادًا نهائيًا.", "The calculated result does not replace Shariah-board review or grant final accreditation.")}</p></section>}
           </div>
         </div>
       </>}

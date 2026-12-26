@@ -10,6 +10,8 @@ import {
   complianceLevelForScore,
   evaluateFinancialScreens,
   gateChecks,
+  ineligibleLabels,
+  screeningOutcomes,
   structuralFailureThreshold,
   verdictMatrix,
   weightedScore,
@@ -68,7 +70,7 @@ for (const [score, level] of decimals)
   assert.equal(complianceLevelForScore(score).id, level, `المستوى السداسي للدرجة العشرية ${score}`);
 const mixed = calculateAssessment({ ...flat(84), contracts: 85 }, openGate, "S1");
 assert.equal(mixed.score, 84.3);
-assert.equal(mixed.level.id, "conditional", "الدرجة 84.3 يجب ألا تُصنَّف محظورة");
+assert.equal(mixed.level?.id, "conditional", "الدرجة 84.3 يجب ألا تُصنَّف محظورة");
 
 for (const [band, row] of Object.entries(verdictMatrix)) {
   const score =
@@ -87,8 +89,9 @@ for (const check of gateChecks) {
   assert.equal(result.ineligible, true, `تخلّف ${check.id} يُسقط الأهلية`);
   assert.equal(result.verdict, "rejected");
   assert.equal(result.score, 0);
-  assert.equal(result.level.id, "high_risk");
-  assert.equal(result.ineligibleReason, "gate", "إخفاق البوابة وحده يوصف بالتحريم");
+  assert.equal(result.level?.id, "high_risk");
+  assert.equal(result.outcome, "non_compliance_indicators");
+  assert.equal(result.ineligibleReason, "gate", "سبب التوقف هو البوابة");
 }
 
 assert.equal(calculateAssessment(flat(40), openGate, "S1").structuralFailure, true);
@@ -116,7 +119,7 @@ const leveraged = calculateAssessment(strong, openGate, "S1", {
 assert.equal(leveraged.ineligible, true, "دين ربوي 45% من الأصول يُسقط الأهلية");
 assert.equal(leveraged.verdict, "rejected");
 assert.equal(leveraged.failedScreens[0]?.screen.id, "debt");
-assert.equal(leveraged.ineligibleReason, "screens", "تجاوز الفرز عدم أهلية لا تحريم");
+assert.equal(leveraged.ineligibleReason, "screens", "سبب التوقف هو الفرز المالي");
 assert.equal(
   calculateAssessment(strong, openGate, "S1", {
     figures: { totalAssets: 1000, interestBearingDebt: 300 },
@@ -252,6 +255,61 @@ assert.equal(
   "rejected",
   "إخفاق البوابة يتقدّم على الحالة الخاصة",
 );
+
+// لا نتيجة موافقة افتراضية: كل مدخل إلزامي ناقص يعطي «معلومات غير كافية» بلا درجة.
+const blank = calculateAssessment({}, {}, null);
+assert.equal(blank.outcome, "insufficient");
+assert.equal(blank.score, null);
+assert.equal(blank.verdict, null);
+assert.equal(blank.failedGates.length, 0, "البند غير المُجاب ليس إخفاقًا");
+for (const check of gateChecks)
+  assert.equal(
+    calculateAssessment(flat(100), { ...openGate, [check.id]: null }, "S1").outcome,
+    "insufficient",
+    `بند ${check.id} دون إجابة`,
+  );
+for (const axis of axes)
+  assert.equal(
+    calculateAssessment({ ...flat(100), [axis.id]: null }, openGate, "S1").outcome,
+    "insufficient",
+    `محور ${axis.id} دون درجة`,
+  );
+assert.equal(calculateAssessment(flat(100), openGate, null).outcome, "insufficient");
+assert.equal(
+  calculateAssessment({}, { riba: false }, null).outcome,
+  "non_compliance_indicators",
+  "البند غير المتحقق يظهر ولو لم تكتمل بقية المدخلات",
+);
+
+// نتائج الفحص الأولي المعروضة.
+const outcomes: Array<[number, RiskTier, string]> = [
+  [90, "S1", "compliant"],
+  [90, "S2", "conditional"],
+  [90, "S3", "conditional"],
+  [90, "S4", "specialist_review"],
+  [80, "S1", "conditional"],
+  [80, "S3", "specialist_review"],
+  [65, "S1", "specialist_review"],
+  [50, "S1", "non_compliance_indicators"],
+  [50, "S4", "non_compliance_indicators"],
+];
+for (const [score, tier, outcome] of outcomes)
+  assert.equal(
+    calculateAssessment(flat(score), openGate, tier).outcome,
+    outcome,
+    `نتيجة ${score}/${tier}`,
+  );
+assert.equal(remediated.outcome, "specialist_review");
+assert.equal(
+  calculateAssessment(flat(90), openGate, "S1", { specialState: "out_of_scope" }).outcome,
+  "out_of_scope",
+);
+
+// ألفاظ الحكم والاعتماد لا تظهر في مخرجات الحساب الآلي.
+for (const label of [...Object.values(screeningOutcomes), ...Object.values(ineligibleLabels)]) {
+  assert.doesNotMatch(label.ar, /محظور|حرام|حلال|معتمد|مرفوض/);
+  assert.doesNotMatch(label.en, /prohibited|haram|halal|approved|rejected/i);
+}
 
 // التطهير من العائد الموزّع لا من أصل الاستثمار.
 assert.deepEqual(calculatePurification(1000, 30, 200), { ratio: 3, purificationAmount: 6 });

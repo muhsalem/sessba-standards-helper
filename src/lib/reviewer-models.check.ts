@@ -17,7 +17,7 @@ for (const a of axes) { p.scores[a.id] = 80; p.axisEvidence[a.id] = "Verified su
 p.figures = { totalAssets: 1000000, marketCap: null, totalRevenue: 500000, interestBearingDebt: 0, interestBearingDeposits: 0, nonCompliantRevenue: 10000, cashAndReceivables: 100000 };
 assert.equal(modelReady(p), true);
 assert.equal(calculateModel(p).score, 80);
-assert.equal(calculateModel(p).level.id, "conditional");
+assert.equal(calculateModel(p).level?.id, "conditional");
 for (const k of documentKinds) {
   assert.equal(modelReady({ ...p, documents: { ...p.documents, [k]: "" } }), false, `Missing ${k} blocks calculation`);
 }
