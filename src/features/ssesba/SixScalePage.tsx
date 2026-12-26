@@ -289,7 +289,8 @@ export function SixScalePage({ lang }: { lang: Lang }) {
           remediationDeadline: remediationDeadline || null,
           distributedReturn: distributedReturn ?? 0,
           method,
-          axisScores: method === "manual"
+          axisScores:
+            method === "manual"
               ? (axisScores as Record<(typeof axes)[number]["id"], number>)
               : undefined,
         },
@@ -575,7 +576,9 @@ export function SixScalePage({ lang }: { lang: Lang }) {
                         <span id={`six-axis-${axis.id}`} className="font-semibold">
                           {axis[lang]} · {axis.weight}%
                         </span>
-                        <output className="font-mono font-bold">{axisScores[axis.id] ?? "—"}</output>
+                        <output className="font-mono font-bold">
+                          {axisScores[axis.id] ?? "—"}
+                        </output>
                       </div>
                       <Slider
                         aria-labelledby={`six-axis-${axis.id}`}
