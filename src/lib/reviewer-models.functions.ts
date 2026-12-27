@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { calculateModel, modelPayloadSchema } from "./reviewer-models";
+import { calculateModel, modelKeySchema, modelPayloadSchema } from "./reviewer-models";
 import { methodologyVersion } from "./ssesba-data";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -25,7 +25,7 @@ export const saveReviewerModel = createServerFn({ method: "POST" })
       .object({
         id: z.string().uuid().optional(),
         version: z.number().int().min(1),
-        templateKey: z.enum(["dates", "food", "hospital"]),
+        templateKey: modelKeySchema,
         language: z.enum(["ar", "en"]),
         payload: modelPayloadSchema,
         evaluate: z.boolean(),

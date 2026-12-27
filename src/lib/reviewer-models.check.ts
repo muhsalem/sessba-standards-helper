@@ -4,11 +4,13 @@ import {
   calculateModel,
   documentKinds,
   initialModel,
+  modelKeySchema,
   modelPayloadSchema,
   modelReady,
   modelTemplates,
 } from "./reviewer-models";
 for (const template of modelTemplates) {
+  assert.equal(modelKeySchema.parse(template.key), template.key, "Each displayed model is accepted for saving");
   for (const lang of ["ar", "en"] as const) {
     const p = initialModel(template.key, lang);
     assert.equal(documentKinds.length, 3);
@@ -17,6 +19,7 @@ for (const template of modelTemplates) {
     assert.equal(modelReady(p), false, "A template without actual evidence cannot be assessed");
   }
 }
+assert.equal(modelKeySchema.safeParse("unknown").success, false);
 const p = initialModel("dates", "en");
 p.company = "Test evidence-backed farm";
 p.period = "2026";

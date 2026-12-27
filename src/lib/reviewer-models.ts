@@ -84,6 +84,7 @@ export const modelTemplates = [
   },
 ] as const;
 export type ModelKey = (typeof modelTemplates)[number]["key"];
+export const modelKeySchema = z.enum(["dates", "food", "hospital", "takaful", "finance", "education"]);
 export const documentKinds = ["foundation", "governance", "implementation"] as const;
 export const documentTitles = {
   foundation: bilingual("الوثيقة التأسيسية", "Founding document"),
