@@ -335,6 +335,7 @@ export const saveAssessmentResult = createServerFn({ method: "POST" })
       specialState: data.specialState,
       remediationDeadline: data.remediationDeadline,
     });
+    if (result.score === null || !result.level) throw new Error("Incomplete assessment inputs");
     const supabaseAdmin = await adminClient();
     const { data: row, error } = await supabaseAdmin
       .from("assessment_result_snapshots")
@@ -350,6 +351,7 @@ export const saveAssessmentResult = createServerFn({ method: "POST" })
           figures: data.figures,
           basis: data.basis,
           tradingAtParOnly: result.tradingAtParOnly,
+          outcome: result.outcome,
           mode: data.mode,
           exampleId: data.exampleId ?? null,
         } as Json,
@@ -459,6 +461,7 @@ const SIX_SCALE_RULES = [
   "Sector standards — SECONDARY (manufacturing, processing, construction, real-estate development): (1) inputs and outputs free of intrinsically prohibited elements (pork derivatives, alcohol, materials harmful to public health); (2) istisna' and salam contract discipline: clear specifications and delivery terms removing jahala; (3) workers' rights (ijarat al-ashkhas): fair wages, safe workplace, no exploitation; (4) fixed-asset financing: whether factories and equipment are financed through riba-based loans or Islamic instruments (ijara muntahia bittamleek, murabaha).",
   "Sector standards — SERVICES (financial, technology, commercial, educational, consulting): (1) ijarat al-manafi' free of gharar and jahala in description, duration, and fee; (2) financial flows free of riba al-fadl and riba al-nasi'a, purification of incidental non-compliant income, no trading of debt as a commodity (discounting commercial papers); (3) intellectual-property and data rights respected; no profiting from client data violating privacy; (4) marketing ethics: no deception, taghrir, or najsh; no promotion of immoral services.",
   "Where evidence is missing, lower the relevant axis score rather than assume compliance.",
+  "Never state that the company or its activity is halal, haram, permitted, prohibited, approved, or rejected; describe the evidence, gaps, and points for specialist review.",
   "This is an indicative audit reading, not a fatwa and not a final accreditation; it requires review by a qualified Shariah board.",
   injectionGuard,
 ].join("\n");
@@ -483,7 +486,7 @@ export const evaluateCompanySixScale = createServerFn({ method: "POST" })
       const justification = [
         ...eligibility.failedGates.map(
           (check) =>
-            `${arabic ? "تخلّف اختبار الأهلية" : "Eligibility test failed"}: ${check[data.lang]}`,
+            `${arabic ? "بند غير متحقق في بوابة الأهلية" : "Eligibility gate item not met"}: ${check[data.lang]}`,
         ),
         ...eligibility.failedScreens.map(
           (item) =>

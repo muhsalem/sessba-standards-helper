@@ -5,7 +5,8 @@ const description =
   "تسجيل الدخول وإنشاء حساب للمراجعين الشرعيين والخبراء لمراجعة مساهمات الوقف المعرفي.";
 export const Route = createFileRoute("/auth")({
   beforeLoad: () => {
-    if (typeof window !== "undefined" && localStorage.getItem("ssesba-language") === "en") throw redirect({ to: "/en/auth" });
+    if (typeof window !== "undefined" && localStorage.getItem("ssesba-language") === "en")
+      throw redirect({ to: "/en/auth" });
   },
   head: () => ({
     meta: [

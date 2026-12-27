@@ -14,7 +14,10 @@ export const Route = createFileRoute("/_authenticated/git-sync")({
   head: () => ({
     meta: [
       { title },
-      { name: "description", content: "أداة للمشرفين لتحليل سجلات Git ومعرفة التغييرات المرصودة في السجل." },
+      {
+        name: "description",
+        content: "أداة للمشرفين لتحليل سجلات Git ومعرفة التغييرات المرصودة في السجل.",
+      },
       { property: "og:title", content: title },
       { property: "og:description", content: "تشخيص مزامنة GitHub بالذكاء الاصطناعي." },
       { property: "og:type", content: "website" },
@@ -48,7 +51,11 @@ function GitSyncPage() {
       if (res.error) setError(res.error);
       else if (res.result) setResult(res.result);
     } catch (e) {
-      setError(e instanceof Error && e.message.startsWith("Forbidden") ? "هذه الأداة للمشرفين فقط." : "تعذّر التحليل. تأكد من إدخال سجل أو حالة.");
+      setError(
+        e instanceof Error && e.message.startsWith("Forbidden")
+          ? "هذه الأداة للمشرفين فقط."
+          : "تعذّر التحليل. تأكد من إدخال سجل أو حالة.",
+      );
     } finally {
       setBusy(false);
     }
@@ -61,44 +68,78 @@ function GitSyncPage() {
           ← العودة إلى لوحة المراجعة
         </Link>
         {roles.isLoading && <p className="mt-6">جارٍ التحقق من الصلاحيات…</p>}
-        {roles.error && <p role="alert" className="mt-6 text-destructive">تعذّر التحقق من الصلاحيات.</p>}
+        {roles.error && (
+          <p role="alert" className="mt-6 text-destructive">
+            تعذّر التحقق من الصلاحيات.
+          </p>
+        )}
         {!roles.isLoading && !roles.error && !isAdmin && (
-          <p className="mt-6 border-s-2 border-brand-gold ps-4">هذه الأداة متاحة لمشرفي المنصة فقط.</p>
+          <p className="mt-6 border-s-2 border-brand-gold ps-4">
+            هذه الأداة متاحة لمشرفي المنصة فقط.
+          </p>
         )}
         {isAdmin && (
           <div className="mt-6 grid gap-5">
             <p className="leading-8 text-muted-foreground">
-              تحليل استرشادي للنص المرسل فقط؛ لا يفحص المستودع ولا يغيّر الملفات أو ينفّذ المزامنة.
-              لا تُرسل كلمات مرور أو مفاتيح وصول أو بيانات شخصية.
+              تحليل استرشادي للنص المرسل فقط؛ لا يفحص المستودع ولا يغيّر الملفات أو ينفّذ المزامنة. لا
+              تُرسل كلمات مرور أو مفاتيح وصول أو بيانات شخصية.
             </p>
             <label className="grid gap-2 font-medium">
               سجل Git
-              <Textarea dir="ltr" rows={8} maxLength={20000} value={gitLog} onChange={(e) => setGitLog(e.target.value)} className="font-mono text-sm" />
+              <Textarea
+                dir="ltr"
+                rows={8}
+                maxLength={20000}
+                value={gitLog}
+                onChange={(e) => setGitLog(e.target.value)}
+                className="font-mono text-sm"
+              />
             </label>
             <label className="grid gap-2 font-medium">
               حالة الملفات (git status)
-              <Textarea dir="ltr" rows={8} maxLength={20000} value={gitStatus} onChange={(e) => setGitStatus(e.target.value)} className="font-mono text-sm" />
+              <Textarea
+                dir="ltr"
+                rows={8}
+                maxLength={20000}
+                value={gitStatus}
+                onChange={(e) => setGitStatus(e.target.value)}
+                className="font-mono text-sm"
+              />
             </label>
             <label className="grid gap-2 font-medium">
               ملاحظات (اختياري)
-              <Textarea rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <Textarea
+                rows={3}
+                maxLength={2000}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
             </label>
             <Button onClick={run} disabled={busy || (!gitLog.trim() && !gitStatus.trim())}>
               {busy ? "جارٍ التحليل…" : "حلّل المزامنة"}
             </Button>
-            {error && <p role="alert" className="text-destructive">{error}</p>}
+            {error && (
+              <p role="alert" className="text-destructive">
+                {error}
+              </p>
+            )}
             {result && (
               <div className="grid gap-4 rounded-lg border p-5">
                 <p className="leading-8">{result.summary}</p>
                 <div>
                   <h2 className="mb-2 font-semibold">التغييرات المرصودة في السجل</h2>
                   {result.unsyncedChanges.length === 0 ? (
-                    <p className="text-muted-foreground">لم تُرصد تغييرات معلّقة في النص المرسل؛ لا يؤكد ذلك اكتمال المزامنة.</p>
+                    <p className="text-muted-foreground">
+                      لم تُرصد تغييرات معلّقة في النص المرسل؛ لا يؤكد ذلك اكتمال المزامنة.
+                    </p>
                   ) : (
                     <ul className="grid gap-2">
                       {result.unsyncedChanges.map((c, i) => (
                         <li key={i} className="border-s-2 border-brand-gold ps-3">
-                          <code dir="ltr" className="text-sm">{c.item}</code> — <span className="text-sm text-muted-foreground">{c.kind}</span>
+                          <code dir="ltr" className="text-sm">
+                            {c.item}
+                          </code>{" "}
+                          — <span className="text-sm text-muted-foreground">{c.kind}</span>
                           <p className="text-sm">{c.detail}</p>
                         </li>
                       ))}
@@ -112,11 +153,14 @@ function GitSyncPage() {
                 <div>
                   <h2 className="mb-2 font-semibold">الخطوات التالية</h2>
                   <ol className="list-decimal ps-6 leading-8">
-                    {result.nextSteps.map((s, i) => <li key={i}>{s}</li>)}
+                    {result.nextSteps.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
                   </ol>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  درجة الثقة: {confidenceLabel[result.confidence]} · تحليل آلي مساعد، راجعه قبل التنفيذ.
+                  درجة الثقة: {confidenceLabel[result.confidence]} · تحليل آلي مساعد، راجعه قبل
+                  التنفيذ.
                 </p>
               </div>
             )}

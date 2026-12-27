@@ -9,9 +9,9 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
+import { GateQuestions } from "./GateQuestions";
 import { SiteShell } from "./SiteShell";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -47,6 +47,8 @@ import {
   type RiskTier,
   type ScreenBasis,
   type SpecialStateId,
+  screeningOutcomes,
+  type AxisScores,
 } from "@/lib/ssesba-data";
 import {
   getAssessmentExamples,
@@ -61,13 +63,12 @@ const labels = {
     title: "تقييم نماذج قطاعية واقعية",
     modeLabel: "مسار التقييم",
     eyebrow: "تطبيق واقعي تفاعلي",
-    desc: "اختر نموذج قطاع واقعيًا، فتُطبَّق بوادر الأهلية ودرجات المحاور تلقائيًا وتظهر النتيجة فورًا. راجع اختبارات الأهلية المستقلة أولًا، ثم عدّل درجات المحاور وفق الأدلة المتاحة.",
+    desc: "أجب عن بنود بوابة الأهلية وأدخل درجات المحاور ومستوى المخاطر وفق الأدلة المتاحة، أو اختر نموذج قطاع جاهزًا مثالًا. لا تظهر نتيجة قبل اكتمال المدخلات الإلزامية.",
     model: "نموذج القطاع",
-    loadingModels: "جاري تحميل النماذج…",
-    reset: "إعادة تعيين النموذج",
+    blank: "تقييم جديد فارغ",
     gate: "بوابة الأهلية",
     gateNote: "اختبارات ملزمة مستقلة؛ تخلّف أي اختبار يُسقط الأهلية ولا تعوّضه درجات المحاور.",
-    gateFailed: "تخلّف اختبار أهلية واحد أو أكثر:",
+    gateFailed: "بنود غير متحققة في بوابة الأهلية:",
     risk: "مستوى المخاطر الشرعية",
     riskNote: "يحدده المراجع المختص؛ لا يستنتجه النظام آليًا.",
     result: "النتيجة المركبة",
@@ -81,19 +82,19 @@ const labels = {
     conditional: "متوافق بشروط",
     remediation: "يحتاج معالجة",
     non_compliant: "غير متوافق",
-    ineligible: "غير مؤهل",
-    approved: "معتمد",
-    approved_conditional: "معتمد بشروط",
-    rejected: "مرفوض",
     level: "مستوى الامتثال السداسي",
     band: "النطاق التشغيلي",
-    verdictLabel: "الحكم النهائي بعد المخاطر",
+    verdictLabel: "نتيجة الفحص الأولي بعد المخاطر",
+    missing: "لإظهار النتيجة أكمل:",
+    unset: "لم تُحدَّد",
+    notComputed: "لا يُحسب عند التوقف في البوابة أو الفرز",
+    screensUnset: "حدود لم تُقيَّم لغياب أرقامها، ولا تشملها هذه النتيجة:",
+    exampleNote: "درجات مثال توضيحي لا تخص نشاطك.",
+    saveIncomplete: "يُتاح الحفظ بعد اكتمال جميع المدخلات الإلزامية.",
     weight: "الوزن",
     structural: "إخفاق بنيوي: الدرجة أقل من 45.",
     flagged:
       "محاور دون 45 تستوجب مراجعة الأدلة (تنبيه فقط؛ لا يوجد حدٌّ أدنى معتمد لكل محور في هذه النسخة):",
-    referred: "محال إلى الهيئة (قيد الدراسة)",
-    not_applicable: "غير منطبق / خارج النطاق",
     screens: "الفرز المالي الكمي (اختياري)",
     screensNote:
       "حدود على نهج معيار أيوفي الشرعي رقم 21. تجاوز حدود الديون والودائع والدخل يُسقط الأهلية كبقية اختبارات البوابة، أما حد السيولة فيقيّد التداول ولا يُسقط الأهلية. لا يُقيَّم الحد إذا لم يُدخل مقامه.",
@@ -106,7 +107,6 @@ const labels = {
     remediationDeadline: "تاريخ انتهاء مهلة التصحيح",
     remediationInvalid:
       "لا أثر لمهلة التصحيح هنا: تُتاح فقط عند تجاوز حدود الفرز المالي دون إخفاق في بوابة النشاط، وبتاريخ مستقبلي لا يتجاوز المهلة القصوى.",
-    under_remediation: "تحت التصحيح",
     totalAssets: "إجمالي الأصول",
     interestBearingDebt: "الديون الربوية",
     interestBearingDeposits: "الودائع والاستثمارات الربوية",
@@ -119,20 +119,19 @@ const labels = {
     saving: "جارٍ الحفظ…",
     saved: "رقم النتيجة المرجعي",
     savedNote: "احتفظ بهذا الرقم للمراجعة أو الاعتراض. نسخة المنهجية:",
-    how: "كيف تُقرأ النتيجة: تُطبَّق بوابة الأهلية أولًا، ثم يُحسب متوسط المحاور الستة المرجّح، فتحدد الدرجة أحد مستويات الامتثال الستة. بعد ذلك يُدمج نطاق المستوى مع مخاطر S1–S4 لإصدار الحكم النهائي.",
+    how: "كيف تُقرأ النتيجة: تُطبَّق بوابة الأهلية أولًا، ثم يُحسب متوسط المحاور الستة المرجّح، فتحدد الدرجة أحد مستويات الامتثال الستة. بعد ذلك يُدمج نطاق المستوى مع مخاطر S1–S4 لإظهار نتيجة الفحص الأولي، والحكم الشرعي والاعتماد للهيئة المختصة وحدها.",
   },
   en: {
     title: "Real sector model assessments",
     modeLabel: "Assessment path",
     eyebrow: "Interactive real-world application",
-    desc: "Pick a real sector model; its eligibility gate and axis scores load automatically and the result appears instantly. Review the independent eligibility tests first, then adjust each axis using available evidence.",
+    desc: "Answer the eligibility gate and enter the axis scores and risk tier from the available evidence, or pick a ready sector model as an example. No result appears until the mandatory inputs are complete.",
     model: "Sector model",
-    loadingModels: "Loading models…",
-    reset: "Reset model",
+    blank: "New blank assessment",
     gate: "Eligibility gate",
     gateNote:
       "Independent binding tests; failing any one removes eligibility and cannot be offset by axis scores.",
-    gateFailed: "One or more eligibility tests failed:",
+    gateFailed: "Eligibility gate items not met:",
     risk: "Shariah risk tier",
     riskNote: "Selected by a qualified reviewer; the system does not infer it automatically.",
     result: "Combined result",
@@ -146,19 +145,20 @@ const labels = {
     conditional: "Conditionally compliant",
     remediation: "Needs remediation",
     non_compliant: "Non-compliant",
-    ineligible: "Ineligible",
-    approved: "Approved",
-    approved_conditional: "Approved with conditions",
-    rejected: "Rejected",
     level: "Six-level compliance level",
     band: "Operational band",
-    verdictLabel: "Final verdict after risk",
+    verdictLabel: "Preliminary screening outcome after risk",
+    missing: "To see a result, complete:",
+    unset: "Not set",
+    notComputed: "Not computed when the gate or a screen stops the assessment",
+    screensUnset:
+      "Limits not evaluated because figures are missing; this outcome does not cover them:",
+    exampleNote: "Illustrative example scores; they do not describe your activity.",
+    saveIncomplete: "Saving is available once all mandatory inputs are complete.",
     weight: "Weight",
     structural: "Structural failure: score below 45.",
     flagged:
       "Axes below 45 require evidence review (advisory only; this version defines no approved per-axis floor):",
-    referred: "Referred to the board (under study)",
-    not_applicable: "Not applicable / out of scope",
     screens: "Quantitative financial screens (optional)",
     screensNote:
       "Limits follow AAOIFI Shariah Standard No. 21. Exceeding the debt, deposit or income limit removes eligibility like the other gate tests; the liquidity limit restricts trading without removing eligibility. A screen is not evaluated when its denominator is empty.",
@@ -172,7 +172,6 @@ const labels = {
     remediationDeadline: "Remediation deadline",
     remediationInvalid:
       "The remediation period has no effect here: it applies only when financial screen limits are exceeded without an activity-gate failure, with a future date within the maximum period.",
-    under_remediation: "Under remediation",
     totalAssets: "Total assets",
     interestBearingDebt: "Interest-bearing debt",
     interestBearingDeposits: "Interest-bearing deposits and investments",
@@ -185,7 +184,7 @@ const labels = {
     saving: "Saving…",
     saved: "Result reference",
     savedNote: "Keep this number for review or objection. Methodology version:",
-    how: "Reading the result: the eligibility gate applies first, then the six weighted axes produce a score and one of six compliance levels. Its operational band is then combined with S1–S4 risk to reach the final verdict.",
+    how: "Reading the result: the eligibility gate applies first, then the six weighted axes produce a score and one of six compliance levels. Its operational band is then combined with S1–S4 risk to show a preliminary screening outcome. Rulings and approval belong to a qualified Shariah board alone.",
   },
 } as const;
 
@@ -199,18 +198,10 @@ function scoreTone(score: number) {
 export function AssessmentPage({ lang }: { lang: Lang }) {
   const t = labels[lang];
   const [mode, setMode] = useState<AssessmentMode>("expert");
-  const [gate, setGate] = useState<GateState>(
-    Object.fromEntries(gateChecks.map((c) => [c.id, true])),
-  );
-  const [risk, setRisk] = useState<RiskTier>("S2");
-  const [scores, setScores] = useState<Record<string, number>>(
-    Object.fromEntries(axes.map((a) => [a.id, a.sampleScore])),
-  );
-  const [description, setDescription] = useState(
-    lang === "ar"
-      ? "مستشفى عام، إيراداته من الخدمات الطبية والصيدلية المباحة، لديه تمويل تقليدي محدود، ولجنة حوكمة داخلية وتقارير مالية دورية."
-      : "A general hospital earning revenue from permissible clinical and pharmacy services, with limited conventional financing, internal governance, and periodic financial reporting.",
-  );
+  const [gate, setGate] = useState<GateState>({});
+  const [risk, setRisk] = useState<RiskTier | null>(null);
+  const [scores, setScores] = useState<AxisScores>({});
+  const [description, setDescription] = useState("");
   const [aiNote, setAiNote] = useState("");
   const [figures, setFigures] = useState<FinancialFigures>({});
   const [specialState, setSpecialState] = useState<SpecialStateId | null>(null);
@@ -239,46 +230,57 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
   useEffect(() => {
     setSavedRef("");
   }, [scores, gate, risk, figures, basis, specialState, remediationDeadline]);
-  const failed = gateChecks.filter((c) => gate[c.id] !== true);
+  const failed = result.failedGates;
+  const missingLabels = [
+    ...(result.missing.gates.length > 0 ? [t.gate] : []),
+    ...result.missing.axes.map((axis) => axis[lang]),
+    ...(result.missing.risk ? [t.risk] : []),
+  ];
+  const complete = missingLabels.length === 0;
+  const unevaluated = result.screens.filter(
+    (item) => item.screen.kind === "gate" && item.passed === null,
+  );
   const current = examples.find((e) => e.id === exampleId);
 
   function applyExample(example: Example) {
     setExampleId(example.id);
-    setGate(
-      Object.fromEntries(
-        gateChecks.map((c) => [c.id, (example.gate_state as GateState)?.[c.id] === true]),
-      ),
-    );
-    const raw = (example.scores ?? {}) as Record<string, number>;
-    setScores(Object.fromEntries(axes.map((a) => [a.id, Number(raw[a.id] ?? 0)])));
-    setRisk((example.risk_tier as RiskTier) ?? "S2");
+    setGate((example.gate_state ?? {}) as GateState);
+    setScores((example.scores ?? {}) as AxisScores);
+    setRisk((example.risk_tier as RiskTier | null) ?? null);
+    clearFinancials();
     setDescription(lang === "ar" ? example.description_ar : example.description_en);
     setAiNote("");
   }
 
+  function clearFinancials() {
+    setFigures({});
+    setSpecialState(null);
+    setRemediationDeadline("");
+  }
+
+  function startBlank() {
+    setExampleId("");
+    setGate({});
+    setScores({});
+    setRisk(null);
+    clearFinancials();
+    setDescription("");
+    setAiNote("");
+  }
+
+  // تُحمَّل قائمة النماذج فقط؛ لا يُطبَّق أي نموذج حتى يختاره المستخدم.
   useEffect(() => {
     let active = true;
     loadExamples()
       .then((rows) => {
         if (!active || rows.length === 0) return;
         setExamples(rows);
-        const first = rows[0]!;
-        setExampleId(first.id);
-        setGate(
-          Object.fromEntries(
-            gateChecks.map((c) => [c.id, (first.gate_state as GateState)?.[c.id] === true]),
-          ),
-        );
-        const raw = (first.scores ?? {}) as Record<string, number>;
-        setScores(Object.fromEntries(axes.map((a) => [a.id, Number(raw[a.id] ?? 0)])));
-        setRisk((first.risk_tier as RiskTier) ?? "S2");
-        setDescription(lang === "ar" ? first.description_ar : first.description_en);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load sector models"));
     return () => {
       active = false;
     };
-  }, [loadExamples, lang]);
+  }, [loadExamples]);
 
   async function runAI() {
     setBusy(true);
@@ -291,7 +293,7 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
           sector: current ? (lang === "ar" ? current.title_ar : current.title_en) : undefined,
         },
       });
-      setScores(Object.fromEntries(axes.map((a, i) => [a.id, r.scores[i] ?? a.sampleScore])));
+      setScores(Object.fromEntries(axes.map((a, i) => [a.id, r.scores[i] ?? null])));
       setAiNote(r.note);
     } catch (e) {
       setError(e instanceof Error ? e.message : "AI request failed");
@@ -304,6 +306,7 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
     setSaving(true);
     setError("");
     try {
+      if (!complete || risk === null) return;
       const r = await save({
         data: {
           scores: scores as Record<(typeof axes)[number]["id"], number>,
@@ -333,8 +336,10 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
     setFigures({ ...figures, [key]: Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined });
   }
 
-  const bandLabel = result.ineligible ? t.ineligible : (t[result.band as keyof typeof t] as string);
-  const verdict = t[result.verdict as keyof typeof t] as string;
+  const bandLabel = result.ineligible ? t.notComputed : result.band ? t[result.band] : "—";
+  const outcome = screeningOutcomes[result.outcome][lang];
+  const adverse = result.outcome === "non_compliance_indicators";
+  const positive = result.outcome === "compliant" || result.outcome === "conditional";
 
   return (
     <SiteShell lang={lang} eyebrow={t.eyebrow} title={t.title}>
@@ -346,22 +351,24 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
               <span className="font-semibold">
                 {current
                   ? `${lang === "ar" ? current.activity_ar : current.activity_en} · ${current.isic_code}`
-                  : t.loadingModels}
+                  : t.blank}
               </span>
             </div>
             <div className="mb-4 max-w-sm">
               <Label htmlFor="assessment-model">{t.model}</Label>
               <Select
-                value={exampleId}
+                value={exampleId || "blank"}
                 onValueChange={(v) => {
+                  if (v === "blank") return startBlank();
                   const e = examples.find((x) => x.id === v);
                   if (e) applyExample(e);
                 }}
               >
                 <SelectTrigger id="assessment-model" className="mt-2">
-                  <SelectValue placeholder={t.loadingModels} />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="blank">{t.blank}</SelectItem>
                   {examples.map((e) => (
                     <SelectItem key={e.id} value={e.id}>
                       {lang === "ar" ? e.title_ar : e.title_en}
@@ -373,6 +380,7 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
             <p className="leading-7 text-muted-foreground">
               {current ? (lang === "ar" ? current.description_ar : current.description_en) : t.desc}
             </p>
+            {current && <p className="mt-2 text-sm font-medium text-brand-navy">{t.exampleNote}</p>}
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
               {brand[lang].short} — {brand[lang].full}
             </p>
@@ -405,20 +413,8 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
                 <ShieldAlert className="mt-0.5 size-5 shrink-0 text-brand-gold" />
                 {t.gateNote}
               </p>
-              <div className="mt-4 space-y-3">
-                {gateChecks.map((check) => (
-                  <div key={check.id} className="flex items-start gap-3">
-                    <Checkbox
-                      id={check.id}
-                      checked={gate[check.id] === true}
-                      onCheckedChange={(v) => setGate({ ...gate, [check.id]: v === true })}
-                      className="mt-1"
-                    />
-                    <Label htmlFor={check.id} className="text-sm leading-6 font-normal">
-                      {check[lang]}
-                    </Label>
-                  </div>
-                ))}
+              <div className="mt-4">
+                <GateQuestions lang={lang} gate={gate} onChange={setGate} idPrefix="gate" />
               </div>
               {failed.length > 0 && (
                 <div
@@ -526,7 +522,7 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
                 />
                 <Button
                   onClick={runAI}
-                  disabled={busy}
+                  disabled={busy || description.trim().length < 20}
                   className="mt-3 bg-brand-navy text-primary-foreground"
                 >
                   <Sparkles />
@@ -547,8 +543,8 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
 
             <div className="space-y-4">
               {axes.map((axis) => {
-                const score = scores[axis.id] ?? axis.sampleScore;
-                const low = score < structuralFailureThreshold;
+                const score = scores[axis.id] ?? null;
+                const low = score !== null && score < structuralFailureThreshold;
                 return (
                   <div
                     key={axis.id}
@@ -564,15 +560,15 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
                         </p>
                       </div>
                       <output
-                        className={`rounded-md px-2.5 py-1 font-mono text-xl font-bold ${scoreTone(score)}`}
+                        className={`rounded-md px-2.5 py-1 font-mono text-xl font-bold ${score === null ? "bg-muted text-muted-foreground" : scoreTone(score)}`}
                       >
-                        {score}
+                        {score ?? "—"}
                       </output>
                     </div>
                     <Slider
                       aria-labelledby={`axis-${axis.id}-label`}
-                      aria-valuetext={`${score} / 100`}
-                      value={[score]}
+                      aria-valuetext={score === null ? t.unset : `${score} / 100`}
+                      value={[score ?? 0]}
                       max={100}
                       step={1}
                       onValueChange={(v) => setScores({ ...scores, [axis.id]: v[0] ?? 0 })}
@@ -592,7 +588,7 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
               <div className="bg-brand-navy p-6 text-primary-foreground">
                 <p className="text-sm text-brand-gold-soft">{t.result}</p>
                 <div className="mt-2 flex items-end justify-between">
-                  <strong className="font-serif text-5xl">{result.score}</strong>
+                  <strong className="font-serif text-5xl">{result.score ?? "—"}</strong>
                   <span className="pb-1 text-sm">/ 100</span>
                 </div>
               </div>
@@ -602,7 +598,7 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
                   <p className="mt-1 text-xl font-semibold">
                     {result.ineligible && result.ineligibleReason
                       ? ineligibleLabels[result.ineligibleReason][lang]
-                      : result.level[lang]}
+                      : (result.level?.[lang] ?? "—")}
                   </p>
                   {result.structuralFailure && (
                     <p className="mt-1 text-sm text-destructive">{t.structural}</p>
@@ -612,7 +608,7 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
                   {complianceLevels.map((level) => (
                     <div
                       key={level.id}
-                      className={`rounded-md border p-2 ${result.level.id === level.id && !result.ineligible ? "border-brand-gold bg-brand-parchment font-semibold" : "border-border text-muted-foreground"}`}
+                      className={`rounded-md border p-2 ${result.level?.id === level.id && !result.ineligible ? "border-brand-gold bg-brand-parchment font-semibold" : "border-border text-muted-foreground"}`}
                     >
                       <span className="block">{level[lang]}</span>
                       <span className="font-mono">
@@ -627,13 +623,13 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
                 </div>
                 <div>
                   <Label htmlFor="assessment-risk">{t.risk}</Label>
-                  <Select value={risk} onValueChange={(v) => setRisk(v as RiskTier)}>
+                  <Select value={risk ?? ""} onValueChange={(v) => setRisk(v as RiskTier)}>
                     <SelectTrigger
                       id="assessment-risk"
                       className="mt-2"
                       aria-describedby="risk-guidance"
                     >
-                      <SelectValue />
+                      <SelectValue placeholder={t.unset} />
                     </SelectTrigger>
                     <SelectContent>
                       {riskTiers.map((tier) => (
@@ -701,11 +697,24 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
                   )}
                 </div>
                 <div
-                  className={`rounded-md p-4 ${result.verdict === "rejected" ? "bg-destructive/10 text-destructive" : "bg-brand-parchment text-brand-navy"}`}
+                  className={`rounded-md p-4 ${adverse ? "bg-destructive/10 text-destructive" : "bg-brand-parchment text-brand-navy"}`}
                 >
-                  {result.verdict === "rejected" ? <AlertTriangle /> : <CheckCircle2 />}
+                  {positive ? <CheckCircle2 /> : <AlertTriangle />}
                   <p className="mt-2 text-xs font-medium opacity-75">{t.verdictLabel}</p>
-                  <p className="mt-2 text-lg font-bold">{verdict}</p>
+                  <p className="mt-2 text-lg font-bold">{outcome}</p>
+                  {result.outcome === "insufficient" && (
+                    <p className="mt-2 text-sm leading-6">
+                      {t.missing} {missingLabels.join(lang === "ar" ? "، " : ", ")}
+                    </p>
+                  )}
+                  {positive && unevaluated.length > 0 && (
+                    <p className="mt-2 text-sm leading-6">
+                      {t.screensUnset}{" "}
+                      {unevaluated
+                        .map((item) => screenLabel(item.screen, result.basis, lang))
+                        .join(lang === "ar" ? "، " : ", ")}
+                    </p>
+                  )}
                 </div>
                 {result.flagged.length > 0 && (
                   <div className="rounded-md border border-brand-gold/40 bg-brand-parchment/60 p-4 text-xs leading-5">
@@ -719,13 +728,16 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
                   <Button
                     type="button"
                     onClick={saveResult}
-                    disabled={saving}
+                    disabled={saving || !complete}
                     variant="outline"
                     className="w-full"
                   >
                     <Save />
                     {saving ? t.saving : t.save}
                   </Button>
+                  {!complete && (
+                    <p className="mt-2 text-xs text-muted-foreground">{t.saveIncomplete}</p>
+                  )}
                   {savedRef && (
                     <div
                       role="status"
@@ -761,10 +773,10 @@ export function AssessmentPage({ lang }: { lang: Lang }) {
         <div className="flex items-center justify-between gap-4">
           <span className="text-xs text-brand-gold-soft">{t.result}</span>
           <span className="flex items-baseline gap-1">
-            <strong className="font-mono text-2xl">{result.score}</strong>
+            <strong className="font-mono text-2xl">{result.score ?? "—"}</strong>
             <small className="text-xs">/100</small>
           </span>
-          <span className="truncate text-sm font-semibold">{verdict}</span>
+          <span className="truncate text-sm font-semibold">{outcome}</span>
         </div>
       </div>
     </SiteShell>

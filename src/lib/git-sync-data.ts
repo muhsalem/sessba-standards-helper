@@ -1,10 +1,12 @@
 import { z } from "zod";
 
-export const gitSyncInputSchema = z.object({
-  gitLog: z.string().trim().max(20000),
-  gitStatus: z.string().trim().max(20000),
-  notes: z.string().trim().max(2000).optional(),
-}).refine((v) => v.gitLog.length + v.gitStatus.length > 0, "empty");
+export const gitSyncInputSchema = z
+  .object({
+    gitLog: z.string().trim().max(20000),
+    gitStatus: z.string().trim().max(20000),
+    notes: z.string().trim().max(2000).optional(),
+  })
+  .refine((v) => v.gitLog.length + v.gitStatus.length > 0, "empty");
 
 export const gitSyncResultSchema = z.object({
   summary: z.string(),

@@ -18,12 +18,12 @@ export const brand = {
 } as const;
 
 export const axes = [
-  { id: "contracts", ar: "العقود", en: "Contracts", weight: 25, sampleScore: 88 },
-  { id: "revenues", ar: "الإيرادات", en: "Revenue", weight: 25, sampleScore: 96 },
-  { id: "financing", ar: "التمويل", en: "Financing", weight: 20, sampleScore: 72 },
-  { id: "operations", ar: "العمليات", en: "Operations", weight: 15, sampleScore: 90 },
-  { id: "governance", ar: "الحوكمة", en: "Governance", weight: 10, sampleScore: 82 },
-  { id: "disclosure", ar: "الإفصاح", en: "Disclosure", weight: 5, sampleScore: 78 },
+  { id: "contracts", ar: "العقود", en: "Contracts", weight: 25 },
+  { id: "revenues", ar: "الإيرادات", en: "Revenue", weight: 25 },
+  { id: "financing", ar: "التمويل", en: "Financing", weight: 20 },
+  { id: "operations", ar: "العمليات", en: "Operations", weight: 15 },
+  { id: "governance", ar: "الحوكمة", en: "Governance", weight: 10 },
+  { id: "disclosure", ar: "الإفصاح", en: "Disclosure", weight: 5 },
 ] as const;
 
 export const methodologyVersion = "SSESBA-IND-1.2.0";
@@ -77,7 +77,10 @@ export const gateChecks = [
   { id: "gharar", ar: "خلوّ العقود من الغش والغرر الجوهري", en: "No fraud or material gharar" },
 ] as const;
 
-export type GateState = Record<string, boolean>;
+/** null أو غياب المفتاح يعني أن البند لم يُجب عنه؛ ولا يُعدّ ناجحًا ولا فاشلًا. */
+export type GateState = Record<string, boolean | null | undefined>;
+/** null أو غياب المفتاح يعني أن المحور لم تُدخل درجته. */
+export type AxisScores = Record<string, number | null | undefined>;
 
 /**
  * عتبة الإخفاق البنيوي المنصوص عليها في المعيار (أقل من 45).
@@ -86,7 +89,7 @@ export type GateState = Record<string, boolean>;
  */
 export const structuralFailureThreshold = 45;
 
-/** المقياس السداسي الموحّد: وصف الدرجة قبل تطبيق مرتبة المخاطر والحكم النهائي. */
+/** المقياس السداسي الموحّد: وصف الدرجة قبل تطبيق مرتبة المخاطر؛ وليس حكمًا نهائيًا. */
 export const complianceLevels = [
   { id: "full", min: 95, max: 100, ar: "متوافق كليًا", en: "Fully compliant" },
   { id: "substantial", min: 85, max: 94, ar: "متوافق جوهريًا", en: "Substantially compliant" },
@@ -99,7 +102,7 @@ export const complianceLevels = [
     en: "Requires structural remediation",
   },
   { id: "non_compliant", min: 45, max: 59, ar: "غير متوافق", en: "Non-compliant" },
-  // الدرجة تقيس جودة الامتثال ولا تُنشئ حكمًا بالتحريم؛ وصف «محظور» مقصور على الإخفاق في بوابة الأهلية.
+  // الدرجة تقيس جودة الامتثال ولا تُنشئ حكمًا بالتحريم.
   {
     id: "high_risk",
     min: 0,
@@ -129,31 +132,62 @@ export const verdictMatrix = {
 } as const;
 
 /**
- * وصف النتيجة عند عدم الأهلية: التحريم مصدره بوابة النشاط وحدها،
- * أما تجاوز حدود الفرز المالي فعدم أهلية لا حكم بالتحريم.
+ * نتائج الفحص الأولي التي يجوز للمنصة عرضها آليًا. الحكم بالحل أو التحريم والاعتماد
+ * من اختصاص هيئة شرعية، فلا يظهر أيٌّ منهما في مخرجات الحساب.
  */
+export const screeningOutcomes = {
+  compliant: {
+    ar: "متوافق مع المعايير المحددة — نتيجة أولية",
+    en: "Consistent with the specified standards — preliminary",
+  },
+  conditional: { ar: "متوافق بشروط — نتيجة أولية", en: "Consistent with conditions — preliminary" },
+  specialist_review: {
+    ar: "يحتاج إلى مراجعة شرعية متخصصة",
+    en: "Needs specialist Shariah review",
+  },
+  non_compliance_indicators: {
+    ar: "توجد مؤشرات عدم توافق",
+    en: "Indicators of non-compliance found",
+  },
+  insufficient: {
+    ar: "معلومات غير كافية للتقييم",
+    en: "Insufficient information to assess",
+  },
+  out_of_scope: { ar: "خارج النطاق — لا نتيجة فحص", en: "Out of scope — no screening outcome" },
+} as const;
+export type ScreeningOutcome = keyof typeof screeningOutcomes;
+
+/** وصف سبب التوقف عند البوابة أو الفرز المالي: مؤشر يستدعي المراجعة، لا حكم بالتحريم. */
 export const ineligibleLabels = {
   gate: {
-    ar: "محظور شرعًا — إخفاق في بوابة الأهلية",
-    en: "Prohibited — failed the eligibility gate",
+    ar: "توجد مؤشرات عدم توافق — بند غير متحقق في بوابة الأهلية",
+    en: "Indicators of non-compliance — an eligibility gate item is not met",
   },
   screens: {
-    ar: "غير مؤهل — تجاوز حدود الفرز المالي",
-    en: "Ineligible — financial screen limits exceeded",
+    ar: "توجد مؤشرات عدم توافق — تجاوز حدود الفرز المالي",
+    en: "Indicators of non-compliance — financial screen limits exceeded",
   },
 } as const;
 export type IneligibleReason = keyof typeof ineligibleLabels;
 
-export function gatePassed(gate: GateState) {
-  return gateChecks.every((check) => gate[check.id] === true);
-}
-
 export function failedGateChecks(gate: GateState) {
-  return gateChecks.filter((check) => gate[check.id] !== true);
+  return gateChecks.filter((check) => gate[check.id] === false);
 }
 
-export function flaggedAxes(scores: Record<string, number>) {
-  return axes.filter((axis) => (scores[axis.id] ?? 0) < structuralFailureThreshold);
+/** المدخلات الإلزامية الناقصة: لا تصدر نتيجة موافقة قبل اكتمالها. */
+export function missingInputs(scores: AxisScores, gate: GateState, risk: RiskTier | null) {
+  return {
+    gates: gateChecks.filter((check) => typeof gate[check.id] !== "boolean"),
+    axes: axes.filter((axis) => !Number.isFinite(scores[axis.id])),
+    risk: risk === null,
+  };
+}
+
+export function flaggedAxes(scores: AxisScores) {
+  return axes.filter((axis) => {
+    const score = scores[axis.id];
+    return typeof score === "number" && score < structuralFailureThreshold;
+  });
 }
 
 /**
@@ -324,7 +358,7 @@ export function validRemediationDeadline(deadline: string | null | undefined, no
 }
 
 /** المتوسط المرجّح للمحاور الستة مقرّبًا إلى منزلة عشرية واحدة. */
-export function weightedScore(scores: Record<string, number>) {
+export function weightedScore(scores: AxisScores) {
   return (
     Math.round(
       axes.reduce((total, axis) => total + ((scores[axis.id] ?? 0) * axis.weight) / 100, 0) * 10,
@@ -341,9 +375,9 @@ export type AssessmentOptions = {
 };
 
 export function calculateAssessment(
-  scores: Record<string, number>,
+  scores: AxisScores,
   gate: GateState,
-  risk: RiskTier,
+  risk: RiskTier | null,
   options: AssessmentOptions = {},
 ) {
   const basis = options.basis ?? defaultScreenBasis;
@@ -368,7 +402,9 @@ export function calculateAssessment(
   const special =
     requested?.id === "under_remediation" ? (remediation ? requested : null) : requested;
   const flagged = flaggedAxes(scores);
+  const missing = missingInputs(scores, gate, risk);
   const common = {
+    missing,
     basis,
     flagged,
     failedGates,
@@ -384,9 +420,24 @@ export function calculateAssessment(
       level: complianceLevelForScore(0),
       band: "non_compliant" as Band,
       verdict: "rejected" as Verdict,
+      outcome: "non_compliance_indicators" as ScreeningOutcome,
       ineligible: true,
       ineligibleReason: (failedGates.length > 0 ? "gate" : "screens") as IneligibleReason,
       structuralFailure: true,
+      special,
+      ...common,
+    };
+  }
+  if (risk === null || missing.gates.length > 0 || missing.axes.length > 0) {
+    return {
+      score: null,
+      level: null,
+      band: null,
+      verdict: null,
+      outcome: "insufficient" as ScreeningOutcome,
+      ineligible: false,
+      ineligibleReason: null as IneligibleReason | null,
+      structuralFailure: false,
       special,
       ...common,
     };
@@ -400,17 +451,37 @@ export function calculateAssessment(
         : score >= 60
           ? "remediation"
           : "non_compliant";
+  const verdict: Verdict = special?.verdict ?? verdictMatrix[band][risk];
   return {
     score,
     level: complianceLevelForScore(score),
     band,
-    verdict: (special?.verdict ?? verdictMatrix[band][risk]) as Verdict,
+    verdict,
+    outcome: outcomeForVerdict(verdict, band),
     ineligible: false,
     ineligibleReason: null as IneligibleReason | null,
     structuralFailure: score < structuralFailureThreshold,
     special,
     ...common,
   };
+}
+
+/** يترجم رمز المصفوفة الداخلي إلى نتيجة فحص أولي قابلة للعرض. */
+export function outcomeForVerdict(verdict: Verdict, band: Band): ScreeningOutcome {
+  switch (verdict) {
+    case "approved":
+      return "compliant";
+    case "approved_conditional":
+    case "conditional":
+      return "conditional";
+    case "not_applicable":
+      return "out_of_scope";
+    case "rejected":
+      // الرفض بسبب مرتبة المخاطر S4 وحدها ليس مؤشر مخالفة في الأدلة، بل موجب للمراجعة.
+      return band === "non_compliant" ? "non_compliance_indicators" : "specialist_review";
+    default:
+      return "specialist_review";
+  }
 }
 
 type Band = keyof typeof verdictMatrix;

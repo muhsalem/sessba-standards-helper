@@ -10,7 +10,7 @@ import type { Lang } from "@/lib/ssesba-data";
 
 export function AuthPage({ lang }: { lang: Lang }) {
   const en = lang === "en";
-  const text = (ar: string, english: string) => en ? english : ar;
+  const text = (ar: string, english: string) => (en ? english : ar);
   const reviewPath = en ? "/en/review" : "/review";
   const authPath = en ? "/en/auth" : "/auth";
   const navigate = useNavigate();
@@ -24,7 +24,9 @@ export function AuthPage({ lang }: { lang: Lang }) {
     supabase.auth.getSession().then(({ data }) => {
       if (active && data.session) navigate({ to: reviewPath, replace: true });
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [navigate, reviewPath]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -38,7 +40,13 @@ export function AuthPage({ lang }: { lang: Lang }) {
     if (mode === "in") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setBusy(false);
-      if (error) return setErr(text("تعذر الدخول: تحقق من البريد وكلمة المرور. / Sign-in failed.", "Sign-in failed. Check your email and password."));
+      if (error)
+        return setErr(
+          text(
+            "تعذر الدخول: تحقق من البريد وكلمة المرور. / Sign-in failed.",
+            "Sign-in failed. Check your email and password.",
+          ),
+        );
       navigate({ to: reviewPath });
     } else {
       const { error } = await supabase.auth.signUp({
@@ -53,9 +61,18 @@ export function AuthPage({ lang }: { lang: Lang }) {
         },
       });
       setBusy(false);
-      if (error) return setErr(text("تعذر إنشاء الحساب. تحقق من البيانات وحاول مجددًا.", "Could not create your account. Check your details and try again."));
+      if (error)
+        return setErr(
+          text(
+            "تعذر إنشاء الحساب. تحقق من البيانات وحاول مجددًا.",
+            "Could not create your account. Check your details and try again.",
+          ),
+        );
       setMsg(
-        text("أُرسل رابط التأكيد إلى بريدك. بعد التأكيد يمنحك المشرف صلاحية مراجع أو خبير. / Check your email to confirm your account.", "Check your email to confirm your account. An administrator will grant reviewer or expert access after verification."),
+        text(
+          "أُرسل رابط التأكيد إلى بريدك. بعد التأكيد يمنحك المشرف صلاحية مراجع أو خبير. / Check your email to confirm your account.",
+          "Check your email to confirm your account. An administrator will grant reviewer or expert access after verification.",
+        ),
       );
     }
   }
@@ -72,12 +89,17 @@ export function AuthPage({ lang }: { lang: Lang }) {
     <SiteShell
       lang={lang}
       eyebrow={text("حسابات المراجعين والخبراء", "Reviewer and expert accounts")}
-      title={mode === "in" ? text("تسجيل الدخول", "Sign in") : text("إنشاء حساب", "Create an account")}
+      title={
+        mode === "in" ? text("تسجيل الدخول", "Sign in") : text("إنشاء حساب", "Create an account")
+      }
     >
       <section className="mx-auto max-w-md px-5 py-12">
         <div className="border-t-4 border-brand-emerald bg-card p-6 shadow-sm md:p-8">
           <p className="text-sm leading-7 text-muted-foreground">
-            {text("للمراجعين الشرعيين والخبراء المعتمدين من فريق المنصة. إنشاء الحساب لا يمنح صلاحيات المراجعة تلقائيًا.", "For Shariah reviewers and experts approved by the platform team. Creating an account does not automatically grant review permissions.")}
+            {text(
+              "للمراجعين الشرعيين والخبراء المعتمدين من فريق المنصة. إنشاء الحساب لا يمنح صلاحيات المراجعة تلقائيًا.",
+              "For Shariah reviewers and experts approved by the platform team. Creating an account does not automatically grant review permissions.",
+            )}
           </p>
           <Button type="button" variant="outline" onClick={google} className="mt-6 min-h-11 w-full">
             {text("المتابعة عبر Google", "Continue with Google")}
@@ -133,10 +155,15 @@ export function AuthPage({ lang }: { lang: Lang }) {
               disabled={busy}
               className="min-h-12 bg-brand-emerald text-primary-foreground hover:bg-brand-navy"
             >
-              {busy ? text("جارٍ…", "Please wait…") : mode === "in" ? text("دخول", "Sign in") : text("إنشاء الحساب", "Create account")}
+              {busy
+                ? text("جارٍ…", "Please wait…")
+                : mode === "in"
+                  ? text("دخول", "Sign in")
+                  : text("إنشاء الحساب", "Create account")}
             </Button>
           </form>
-          <Button variant="link"
+          <Button
+            variant="link"
             type="button"
             onClick={() => {
               setMode(mode === "in" ? "up" : "in");
@@ -145,7 +172,9 @@ export function AuthPage({ lang }: { lang: Lang }) {
             }}
             className="mt-5 text-sm underline"
           >
-            {mode === "in" ? text("ليس لديك حساب؟ أنشئ حسابًا", "No account? Create one") : text("لديك حساب؟ سجّل الدخول", "Already have an account? Sign in")}
+            {mode === "in"
+              ? text("ليس لديك حساب؟ أنشئ حسابًا", "No account? Create one")
+              : text("لديك حساب؟ سجّل الدخول", "Already have an account? Sign in")}
           </Button>
         </div>
       </section>

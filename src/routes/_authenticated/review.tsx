@@ -18,4 +18,3 @@ export const Route = createFileRoute("/_authenticated/review")({
   }),
   component: () => <ReviewPage lang="ar" />,
 });
-

@@ -1,7 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-import { gitSyncInputSchema, gitSyncResultSchema as resultSchema, canAnalyzeGitSync } from "@/lib/git-sync-data";
+import {
+  gitSyncInputSchema,
+  gitSyncResultSchema as resultSchema,
+  canAnalyzeGitSync,
+} from "@/lib/git-sync-data";
 import type { GitSyncAnalysis } from "@/lib/git-sync-data";
 export type { GitSyncAnalysis } from "@/lib/git-sync-data";
 
@@ -14,7 +18,8 @@ export const analyzeGitSync = createServerFn({ method: "POST" })
       _user_id: context.userId,
       _role: "admin",
     });
-    if (roleError || !canAnalyzeGitSync(isAdmin === true ? ["admin"] : [])) throw new Error("Forbidden: administrator role required.");
+    if (roleError || !canAnalyzeGitSync(isAdmin === true ? ["admin"] : []))
+      throw new Error("Forbidden: administrator role required.");
 
     const { assertWithinLimit, hashIdentifier } = await import("@/lib/server-utils.server");
     await assertWithinLimit("ai:git-sync", await hashIdentifier(context.userId), 10, 3600);
@@ -22,9 +27,7 @@ export const analyzeGitSync = createServerFn({ method: "POST" })
     if (!apiKey) return { error: "خدمة الذكاء الاصطناعي غير مهيأة." };
 
     const { streamText, Output, jsonSchema } = await import("ai");
-    const { createLovableResponsesProvider, safeAiError } = await import(
-      "@/lib/ai-gateway.server"
-    );
+    const { createLovableResponsesProvider, safeAiError } = await import("@/lib/ai-gateway.server");
     const { model } = createLovableResponsesProvider(apiKey);
 
     try {
