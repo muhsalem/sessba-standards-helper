@@ -17,9 +17,11 @@ const statusAr: Record<string, string> = {
 const sel = "h-11 w-full rounded-md border bg-background px-3";
 
 export function SectorRulesPanel({ canApprove, lang }: { canApprove: boolean; lang: Lang }) {
-  const text = (ar: string, en: string) => lang === "en" ? en : ar;
-  const sectorLabels = lang === "en" ? { primary: "Primary", secondary: "Secondary", services: "Services" } : sectors;
-  const statusLabels: Record<string, string> = lang === "en" ? { proposed: "Proposed", approved: "Approved", rejected: "Rejected" } : statusAr;
+  const text = (ar: string, en: string) => (lang === "en" ? en : ar);
+  const sectorLabels =
+    lang === "en" ? { primary: "Primary", secondary: "Secondary", services: "Services" } : sectors;
+  const statusLabels: Record<string, string> =
+    lang === "en" ? { proposed: "Proposed", approved: "Approved", rejected: "Rejected" } : statusAr;
   const qc = useQueryClient();
   const list = useServerFn(listSectorRules);
   const propose = useServerFn(proposeSectorRule);
@@ -47,7 +49,12 @@ export function SectorRulesPanel({ canApprove, lang }: { canApprove: boolean; la
       form.reset();
       qc.invalidateQueries({ queryKey: ["sector-rules"] });
     } catch (err) {
-      toast.error(text("تعذر الإرسال. تحقق من البيانات والصلاحيات.", "Could not submit. Check your details and permissions."));
+      toast.error(
+        text(
+          "تعذر الإرسال. تحقق من البيانات والصلاحيات.",
+          "Could not submit. Check your details and permissions.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -55,7 +62,11 @@ export function SectorRulesPanel({ canApprove, lang }: { canApprove: boolean; la
   async function onDecide(id: string, status: "approved" | "rejected") {
     try {
       await decide({ data: { id, status } });
-      toast.success(status === "approved" ? text("اعتُمدت القاعدة", "Rule approved") : text("رُفضت القاعدة", "Rule rejected"));
+      toast.success(
+        status === "approved"
+          ? text("اعتُمدت القاعدة", "Rule approved")
+          : text("رُفضت القاعدة", "Rule rejected"),
+      );
       qc.invalidateQueries({ queryKey: ["sector-rules"] });
     } catch (err) {
       toast.error(text("تعذر الحفظ. تحقق من صلاحياتك.", "Could not save. Check your permissions."));
@@ -65,10 +76,16 @@ export function SectorRulesPanel({ canApprove, lang }: { canApprove: boolean; la
   return (
     <section className="mt-12 border-t pt-8">
       <h2 className="font-display-ar text-2xl font-semibold text-brand-navy">
-        {text("النموذج الشرعي المفتوح: قواعد التقييم القطاعية", "Open Shariah model: sector assessment rules")}
+        {text(
+          "النموذج الشرعي المفتوح: قواعد التقييم القطاعية",
+          "Open Shariah model: sector assessment rules",
+        )}
       </h2>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">
-        {text("يقترح الخبراء قواعد لكل قطاع ومحور، ولا تدخل في حساب «التقييم السداسي» إلا بعد اعتماد مراجع شرعي. عند ثبوت مخالفة الشركة لقاعدة معتمدة يُخصم أثرها آليًا من درجة المحور.", "Experts propose rules for each sector and axis. Rules enter the six-level assessment only after approval by a Shariah reviewer. A verified breach of an approved rule is deducted automatically from the relevant axis score.")}
+        {text(
+          "يقترح الخبراء قواعد لكل قطاع ومحور، ولا تدخل في حساب «التقييم السداسي» إلا بعد اعتماد مراجع شرعي. عند ثبوت مخالفة الشركة لقاعدة معتمدة يُخصم أثرها آليًا من درجة المحور.",
+          "Experts propose rules for each sector and axis. Rules enter the six-level assessment only after approval by a Shariah reviewer. A verified breach of an approved rule is deducted automatically from the relevant axis score.",
+        )}
       </p>
       <form onSubmit={onSubmit} className="mt-6 grid gap-4 border bg-card p-5 md:grid-cols-3">
         <div>
@@ -152,8 +169,14 @@ export function SectorRulesPanel({ canApprove, lang }: { canApprove: boolean; la
       </form>
       <div className="mt-6 grid gap-3">
         {rules.isLoading && <p>{text("جارٍ التحميل…", "Loading rules…")}</p>}
-        {rules.error && <p role="alert" className="text-destructive">{text("تعذر تحميل القواعد.", "Could not load rules.")}</p>}
-        {rules.data?.length === 0 && <p className="text-muted-foreground">{text("لا توجد قواعد بعد.", "No rules yet.")}</p>}
+        {rules.error && (
+          <p role="alert" className="text-destructive">
+            {text("تعذر تحميل القواعد.", "Could not load rules.")}
+          </p>
+        )}
+        {rules.data?.length === 0 && (
+          <p className="text-muted-foreground">{text("لا توجد قواعد بعد.", "No rules yet.")}</p>
+        )}
         {rules.data?.map((r) => (
           <article key={r.id} className="border bg-card p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -162,12 +185,15 @@ export function SectorRulesPanel({ canApprove, lang }: { canApprove: boolean; la
               </h3>
               <span className="text-sm">
                 {statusLabels[r.status]} · {sectorLabels[r.sector as keyof typeof sectors]} ·{" "}
-                {axes.find((a) => a.id === r.axis)?.[lang]} · {text("خصم", "Deduction")} {r.max_deduction}
+                {axes.find((a) => a.id === r.axis)?.[lang]} · {text("خصم", "Deduction")}{" "}
+                {r.max_deduction}
               </span>
             </div>
             <p className="mt-2 text-sm leading-7">{r.rule_text}</p>
             {r.evidence && (
-              <p className="mt-1 text-xs text-muted-foreground">{text("الدليل:", "Evidence:")} {r.evidence}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {text("الدليل:", "Evidence:")} {r.evidence}
+              </p>
             )}
             {canApprove && r.status !== "approved" && (
               <div className="mt-3 flex gap-2">

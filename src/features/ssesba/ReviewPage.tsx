@@ -19,8 +19,19 @@ import {
 
 import type { Lang } from "@/lib/ssesba-data";
 
-const statusEn: Record<string, string> = { received: "Received", under_review: "Under review", accepted: "Accepted", needs_revision: "Needs revision", declined: "Declined" };
-const roleEn: Record<string, string> = { admin: "Administrator", reviewer: "Shariah reviewer", expert: "Expert", user: "User" };
+const statusEn: Record<string, string> = {
+  received: "Received",
+  under_review: "Under review",
+  accepted: "Accepted",
+  needs_revision: "Needs revision",
+  declined: "Declined",
+};
+const roleEn: Record<string, string> = {
+  admin: "Administrator",
+  reviewer: "Shariah reviewer",
+  expert: "Expert",
+  user: "User",
+};
 const statusLabel: Record<string, string> = {
   received: "مستلمة",
   under_review: "قيد المراجعة",
@@ -38,7 +49,7 @@ type Row = Awaited<ReturnType<typeof listContributions>>[number];
 
 export function ReviewPage({ lang }: { lang: Lang }) {
   const en = lang === "en";
-  const text = (ar: string, english: string) => en ? english : ar;
+  const text = (ar: string, english: string) => (en ? english : ar);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const fetchRoles = useServerFn(getMyRoles);
@@ -59,23 +70,38 @@ export function ReviewPage({ lang }: { lang: Lang }) {
   }
 
   return (
-    <SiteShell lang={lang} eyebrow={text("حساب المراجع والخبير", "Reviewer and expert account")} title={text("لوحة مراجعة مساهمات الوقف", "Knowledge endowment review desk")}>
+    <SiteShell
+      lang={lang}
+      eyebrow={text("حساب المراجع والخبير", "Reviewer and expert account")}
+      title={text("لوحة مراجعة مساهمات الوقف", "Knowledge endowment review desk")}
+    >
       <section className="mx-auto max-w-6xl px-5 py-10">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-5">
           <p className="text-sm text-muted-foreground">
             {text("صلاحياتك:", "Your roles:")}{" "}
             {roles.isLoading
               ? "…"
-              : (roles.data ?? []).map((r) => (en ? roleEn[r] : roleLabel[r]) ?? r).join(en ? ", " : "، ") || "—"}
+              : (roles.data ?? [])
+                  .map((r) => (en ? roleEn[r] : roleLabel[r]) ?? r)
+                  .join(en ? ", " : "، ") || "—"}
           </p>
           <Button variant="outline" onClick={signOut}>
             {text("تسجيل الخروج", "Sign out")}
           </Button>
         </div>
-        <nav aria-label={text("التقييمات", "Assessments")} className="mt-5 flex flex-wrap gap-4 text-sm underline">
-          <Link to={en ? "/en/models" : "/models"}>{text("نماذج التقييم ووثائقها", "Assessment models and documents")}</Link>
-          <Link to={en ? "/en/six" : "/six"}>{text("تقييم الشركة السداسي", "Six-level company assessment")}</Link>
-          <Link to={en ? "/en/assessment" : "/assessment"}>{text("التقييم المرجّح", "Weighted assessment")}</Link>
+        <nav
+          aria-label={text("التقييمات", "Assessments")}
+          className="mt-5 flex flex-wrap gap-4 text-sm underline"
+        >
+          <Link to={en ? "/en/models" : "/models"}>
+            {text("نماذج التقييم ووثائقها", "Assessment models and documents")}
+          </Link>
+          <Link to={en ? "/en/six" : "/six"}>
+            {text("تقييم الشركة السداسي", "Six-level company assessment")}
+          </Link>
+          <Link to={en ? "/en/assessment" : "/assessment"}>
+            {text("التقييم المرجّح", "Weighted assessment")}
+          </Link>
         </nav>
         {roles.data?.includes("admin") && (
           <Link to="/git-sync" className="mt-5 inline-block text-sm underline">
@@ -85,7 +111,10 @@ export function ReviewPage({ lang }: { lang: Lang }) {
         {roles.data?.includes("admin") && <GrantRole lang={lang} />}
         {!roles.isLoading && !canReview && (
           <p className="mt-10 border-s-2 border-brand-gold ps-4 leading-8">
-            {text("حسابك قيد التفعيل. سيمنحك مشرف المنصة صلاحية «مراجع» أو «خبير» بعد التحقق من تخصصك، وعندها تظهر المساهمات هنا.", "Your account is awaiting activation. An administrator will grant reviewer or expert access after verifying your specialty; contributions will then appear here.")}
+            {text(
+              "حسابك قيد التفعيل. سيمنحك مشرف المنصة صلاحية «مراجع» أو «خبير» بعد التحقق من تخصصك، وعندها تظهر المساهمات هنا.",
+              "Your account is awaiting activation. An administrator will grant reviewer or expert access after verifying your specialty; contributions will then appear here.",
+            )}
           </p>
         )}
         {canReview && (
@@ -97,7 +126,9 @@ export function ReviewPage({ lang }: { lang: Lang }) {
               </p>
             )}
             {list.data?.length === 0 && (
-              <p className="text-muted-foreground">{text("لا توجد مساهمات بعد.", "No contributions yet.")}</p>
+              <p className="text-muted-foreground">
+                {text("لا توجد مساهمات بعد.", "No contributions yet.")}
+              </p>
             )}
             {list.data?.map((row) => (
               <ContributionCard key={row.id} row={row} lang={lang} />
@@ -117,7 +148,7 @@ export function ReviewPage({ lang }: { lang: Lang }) {
 
 function ContributionCard({ row, lang }: { row: Row; lang: Lang }) {
   const en = lang === "en";
-  const text = (ar: string, english: string) => en ? english : ar;
+  const text = (ar: string, english: string) => (en ? english : ar);
   const qc = useQueryClient();
   const save = useServerFn(updateContribution);
   const [status, setStatus] = useState(row.status);
@@ -138,7 +169,12 @@ function ContributionCard({ row, lang }: { row: Row; lang: Lang }) {
       toast.success(text("حُفظت التعديلات", "Changes saved"));
       qc.invalidateQueries({ queryKey: ["waqf-contributions"] });
     } catch (e) {
-      toast.error(text("تعذر الحفظ. تحقق من البيانات والصلاحيات.", "Could not save. Check your details and permissions."));
+      toast.error(
+        text(
+          "تعذر الحفظ. تحقق من البيانات والصلاحيات.",
+          "Could not save. Check your details and permissions.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -155,7 +191,8 @@ function ContributionCard({ row, lang }: { row: Row; lang: Lang }) {
         </span>
       </header>
       <p className="mt-2 text-sm text-muted-foreground">
-        {text("التخصص:", "Specialty:")} {row.specialty} · {text("المجال:", "Area:")} {row.contribution_area}
+        {text("التخصص:", "Specialty:")} {row.specialty} · {text("المجال:", "Area:")}{" "}
+        {row.contribution_area}
       </p>
       <p className="mt-3 text-sm leading-7">
         <b>{text("الخبرة:", "Experience:")}</b> {row.experience}
@@ -212,7 +249,7 @@ function ContributionCard({ row, lang }: { row: Row; lang: Lang }) {
 
 function GrantRole({ lang }: { lang: Lang }) {
   const en = lang === "en";
-  const text = (ar: string, english: string) => en ? english : ar;
+  const text = (ar: string, english: string) => (en ? english : ar);
   const grant = useServerFn(grantReviewerRole);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"reviewer" | "expert">("reviewer");
@@ -226,7 +263,12 @@ function GrantRole({ lang }: { lang: Lang }) {
           toast.success(text("مُنحت الصلاحية", "Access granted"));
           setEmail("");
         } catch (err) {
-          toast.error(text("تعذر منح الصلاحية. تحقق من الحساب والصلاحيات.", "Could not grant access. Check the account and your permissions."));
+          toast.error(
+            text(
+              "تعذر منح الصلاحية. تحقق من الحساب والصلاحيات.",
+              "Could not grant access. Check the account and your permissions.",
+            ),
+          );
         }
       }}
     >

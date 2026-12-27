@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  Download,
-  Loader2,
-  Printer,
-  Scale,
-  ShieldAlert,
-  Wrench,
-} from "lucide-react";
+import { Download, Loader2, Printer, Scale, ShieldAlert, Wrench } from "lucide-react";
 import { GateQuestions } from "@/features/ssesba/GateQuestions";
 import { SiteShell } from "@/features/ssesba/SiteShell";
 import { Button } from "@/components/ui/button";
@@ -84,9 +77,12 @@ const l10n = {
     verdict: "نتيجة الفحص الأولي",
     missing: "أكمل قبل التقييم:",
     unset: "لم تُحدَّد",
-    verdictNote: "لا يحدد هذا النموذج نتيجة نهائية: يتطلب ذلك الجمع بين مستوى الامتثال ومرتبة المخاطر S1–S4 واعتماد المراجع.",
-    rejectedNote: "بند غير متحقق في بوابة الأهلية أو حد فرز مالي متجاوز؛ تُعرض الأدلة على مراجع شرعي للبتّ فيها. وليس هذا حكمًا بالتحريم.",
-    remediationVerdictNote: "حالة خاصة لتجاوز حدود الفرز المالي؛ ليست اعتمادًا نهائيًا ويُعاد الفرز عند انتهاء المهلة.",
+    verdictNote:
+      "لا يحدد هذا النموذج نتيجة نهائية: يتطلب ذلك الجمع بين مستوى الامتثال ومرتبة المخاطر S1–S4 واعتماد المراجع.",
+    rejectedNote:
+      "بند غير متحقق في بوابة الأهلية أو حد فرز مالي متجاوز؛ تُعرض الأدلة على مراجع شرعي للبتّ فيها. وليس هذا حكمًا بالتحريم.",
+    remediationVerdictNote:
+      "حالة خاصة لتجاوز حدود الفرز المالي؛ ليست اعتمادًا نهائيًا ويُعاد الفرز عند انتهاء المهلة.",
     loadingNote: "تُراجع بيانات الأهلية والأرقام المالية ودرجات المحاور.",
     axes: "درجات المحاور المقترحة",
     justification: "التبرير الشرعي والمالي",
@@ -158,14 +154,18 @@ const l10n = {
     result: "Assessment result",
     score: "Weighted score",
     level: "Numerical compliance level",
-    levelNote: "Describes the weighted score on the six-level scale; it is not, on its own, a final Shariah verdict.",
+    levelNote:
+      "Describes the weighted score on the six-level scale; it is not, on its own, a final Shariah verdict.",
     noLevel: "No level is computed when the gate or a screen stops the assessment",
     verdict: "Preliminary screening outcome",
     missing: "Complete before assessing:",
     unset: "Not set",
-    verdictNote: "This form does not reach a final outcome: that combines the compliance level with risk tier S1–S4 and reviewer approval.",
-    rejectedNote: "An eligibility gate item is not met or a financial screen is exceeded; a Shariah reviewer must examine the evidence. This is not a ruling of prohibition.",
-    remediationVerdictNote: "A special status for exceeded financial screens, not final approval. Re-screening is required when the deadline expires.",
+    verdictNote:
+      "This form does not reach a final outcome: that combines the compliance level with risk tier S1–S4 and reviewer approval.",
+    rejectedNote:
+      "An eligibility gate item is not met or a financial screen is exceeded; a Shariah reviewer must examine the evidence. This is not a ruling of prohibition.",
+    remediationVerdictNote:
+      "A special status for exceeded financial screens, not final approval. Re-screening is required when the deadline expires.",
     loadingNote: "Reviewing eligibility data, financial figures, and axis scores.",
     axes: "Proposed axis scores",
     justification: "Shariah and financial justification",
@@ -243,7 +243,9 @@ export function SixScalePage({ lang }: { lang: Lang }) {
     if (!result) return;
     resultRef.current?.focus({ preventScroll: true });
     resultRef.current?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
       block: "start",
     });
   }, [result]);
@@ -390,7 +392,9 @@ export function SixScalePage({ lang }: { lang: Lang }) {
           ))}
         </div>
 
-        <div className={`mt-8 grid items-start gap-6 ${result ? "lg:grid-cols-2" : "mx-auto max-w-4xl"}`}>
+        <div
+          className={`mt-8 grid items-start gap-6 ${result ? "lg:grid-cols-2" : "mx-auto max-w-4xl"}`}
+        >
           <form
             className="grid gap-4 rounded-lg border border-brand-gold/30 bg-card p-6 shadow-sm"
             onSubmit={(e) => {
@@ -614,15 +618,29 @@ export function SixScalePage({ lang }: { lang: Lang }) {
               </p>
             )}
             {busy && (
-              <div role="status" className="flex items-center gap-3 border-s-2 border-brand-gold px-4 py-2 text-sm text-muted-foreground">
-                <Loader2 className="size-5 shrink-0 animate-spin motion-reduce:animate-none text-brand-gold" aria-hidden="true" />
-                <div><strong className="block text-brand-navy">{t.loading}</strong>{t.loadingNote}</div>
+              <div
+                role="status"
+                className="flex items-center gap-3 border-s-2 border-brand-gold px-4 py-2 text-sm text-muted-foreground"
+              >
+                <Loader2
+                  className="size-5 shrink-0 animate-spin motion-reduce:animate-none text-brand-gold"
+                  aria-hidden="true"
+                />
+                <div>
+                  <strong className="block text-brand-navy">{t.loading}</strong>
+                  {t.loadingNote}
+                </div>
               </div>
             )}
           </form>
 
           {result && (
-          <div ref={resultRef} tabIndex={-1} aria-label={t.result} className="scroll-mt-32 focus:outline-none">
+            <div
+              ref={resultRef}
+              tabIndex={-1}
+              aria-label={t.result}
+              className="scroll-mt-32 focus:outline-none"
+            >
               <div className="grid gap-4">
                 <div
                   className={`rounded-lg border-2 p-6 ${levelTone(result.score, result.ineligible)}`}
@@ -634,7 +652,10 @@ export function SixScalePage({ lang }: { lang: Lang }) {
                       </div>
                       <h2 className="mt-2 text-xl font-bold text-brand-navy">{companyName}</h2>
                       <div className="mt-3 text-sm">
-                        {t.score}: <b dir="ltr" className="inline-block">{result.score} / 100</b>
+                        {t.score}:{" "}
+                        <b dir="ltr" className="inline-block">
+                          {result.score} / 100
+                        </b>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2 print:hidden">
@@ -662,8 +683,12 @@ export function SixScalePage({ lang }: { lang: Lang }) {
                   </div>
                   <div className="mt-5 border-t border-current/20 pt-4">
                     <h3 className="text-sm font-semibold">{t.level}</h3>
-                    <p className="mt-1 text-2xl font-bold leading-snug">{result.ineligible ? t.noLevel : result.level}</p>
-                    <p className="mt-2 text-sm leading-6 text-foreground">{result.ineligible ? result.level : t.levelNote}</p>
+                    <p className="mt-1 text-2xl font-bold leading-snug">
+                      {result.ineligible ? t.noLevel : result.level}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-foreground">
+                      {result.ineligible ? result.level : t.levelNote}
+                    </p>
                   </div>
                   {result.ineligible && (
                     <div className="mt-2 text-xs opacity-80">{t.ineligible}</div>
@@ -680,8 +705,14 @@ export function SixScalePage({ lang }: { lang: Lang }) {
                     </div>
                   )}
                 </div>
-                <section className={`border-s-4 p-5 ${result.ineligible ? "border-destructive bg-destructive/10" : "border-brand-gold bg-brand-parchment"}`} aria-label={t.verdict}>
-                  <h3 className="flex items-center gap-2 text-sm font-semibold text-brand-navy"><ShieldAlert className="size-5 shrink-0" aria-hidden="true" />{t.verdict}</h3>
+                <section
+                  className={`border-s-4 p-5 ${result.ineligible ? "border-destructive bg-destructive/10" : "border-brand-gold bg-brand-parchment"}`}
+                  aria-label={t.verdict}
+                >
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-brand-navy">
+                    <ShieldAlert className="size-5 shrink-0" aria-hidden="true" />
+                    {t.verdict}
+                  </h3>
                   <p className="mt-2 text-xl font-bold leading-snug text-brand-navy">{outcome}</p>
                   <p className="mt-2 text-sm leading-7 text-foreground">{verdictNote}</p>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{t.advisory}</p>
@@ -821,7 +852,7 @@ export function SixScalePage({ lang }: { lang: Lang }) {
                 )}
                 <p className="text-xs leading-6 text-muted-foreground">{t.advisory}</p>
               </div>
-          </div>
+            </div>
           )}
         </div>
       </section>

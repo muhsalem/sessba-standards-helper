@@ -45,9 +45,7 @@ export function safeAiError(error: unknown, lang: "ar" | "en" = "ar") {
   const raw = e.statusCode ?? e.status ?? e.cause?.statusCode ?? e.cause?.status;
   const status = typeof raw === "number" ? raw : undefined;
   if (status === 400)
-    return lang === "ar"
-      ? "المدخلات غير صالحة أو طويلة جدًا."
-      : "The input is invalid or too long.";
+    return lang === "ar" ? "المدخلات غير صالحة أو طويلة جدًا." : "The input is invalid or too long.";
   if (status === 401)
     return lang === "ar" ? "خدمة الذكاء الاصطناعي غير مهيأة." : "The AI service is not configured.";
   if (status === 402)
