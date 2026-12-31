@@ -15,10 +15,13 @@ export const decisionTargets = ["riba", "maysir", "prohibited", "gharar", "contr
 export const decisionCitationSchema = z.object({
   target: z.enum(decisionTargets),
   referenceId: z.enum(["iifa-10", "iifa-9", "iifa-187", "iifa-40-41", "iifa-133", "iifa-237", "iifa-265"]),
-  clause: z.string().trim().min(1).max(300),
-  applicability: z.string().trim().min(1).max(2000),
+  clause: z.string().trim().max(300),
+  applicability: z.string().trim().max(2000),
 });
 export type DecisionCitation = z.infer<typeof decisionCitationSchema>;
+export function citationsComplete(citations: DecisionCitation[]) {
+  return citations.every(c => c.clause.trim().length > 0 && c.applicability.trim().length > 0);
+}
 export function citationText(citations: DecisionCitation[], lang: Lang) {
   return citations.map(c => {
     const ref = fiqhResolutions.find(r => r.id === c.referenceId)!;

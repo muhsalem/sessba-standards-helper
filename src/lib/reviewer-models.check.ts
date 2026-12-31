@@ -78,3 +78,9 @@ for (const kind of documentKinds) {
   assert.ok(text.includes("Contract interest clause checked"));
 }
 assert.equal(modelPayloadSchema.parse({ ...p, citations: undefined }).citations.length, 0, "Older saved files remain readable without fabricated references");
+
+const partial = { ...p, citations: [{ target: "riba" as const, referenceId: "iifa-10" as const, clause: "", applicability: "" }] };
+assert.equal(modelPayloadSchema.safeParse(partial).success, true, "Incomplete citations must be saveable as drafts");
+assert.equal(modelReady(partial), false, "Incomplete selected citations block evaluation");
+assert.throws(() => calculateModel(partial), "Server calculation enforces citation completeness");
+assert.equal(modelReady(p), true, "Completing the selected reference permits evaluation");

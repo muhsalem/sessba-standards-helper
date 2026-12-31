@@ -1,4 +1,4 @@
-import { decisionTargets, fiqhResolutions } from "@/lib/fiqh-resolutions";
+import { citationsComplete, decisionTargets, fiqhResolutions } from "@/lib/fiqh-resolutions";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -531,6 +531,7 @@ export function ReviewerModelsPage({ lang }: { lang: Lang }) {
                       : t("حساب وحفظ التقييم", "Calculate and save assessment")}
                   </Button>
                 </div>
+                {!citationsComplete(payload.citations) && <p role="status" className="mt-3 text-sm text-destructive">{t("يمكن حفظ الإحالات غير المكتملة كمسودة. أكمل البند وتعليل الانطباق لكل وثيقة مختارة قبل حساب التقييم.", "Incomplete references can be saved as a draft. Complete the clause and applicability rationale for each selected document before calculating the assessment.")}</p>}
                 {!modelReady(payload) && (
                   <p className="mt-3 text-sm text-muted-foreground">
                     {t(

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { citationText, decisionCitationSchema } from "./fiqh-resolutions";
+import { citationsComplete, citationText, decisionCitationSchema } from "./fiqh-resolutions";
 import { axes, calculateAssessment, gateChecks, methodologyVersion } from "./ssesba-data";
 import type { Lang } from "./ssesba-data";
 
@@ -217,6 +217,7 @@ export function initialModel(key: ModelKey, lang: Lang): ModelPayload {
 
 export function modelReady(p: ModelPayload) {
   return Boolean(
+    citationsComplete(p.citations) &&
     p.company &&
     p.activity &&
     p.period &&
