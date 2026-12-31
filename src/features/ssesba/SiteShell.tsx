@@ -1,3 +1,4 @@
+import { FiqhReferences } from "./FiqhReferences";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -173,6 +174,7 @@ export function SiteShell({
           </div>
         </section>
         {children}
+        <FiqhReferences lang={lang} />
       </main>
       <footer className="mt-16 border-t border-brand-gold/25 bg-brand-navy text-brand-paper">
         <div className="mx-auto grid max-w-7xl gap-6 px-5 py-9 md:grid-cols-[1fr_auto] md:items-center">

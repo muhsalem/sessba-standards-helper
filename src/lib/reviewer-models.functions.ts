@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { calculateModel, modelKeySchema, modelPayloadSchema } from "./reviewer-models";
+import { reviewStamp } from "./fiqh-resolutions";
 import { methodologyVersion } from "./ssesba-data";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -38,7 +39,7 @@ export const saveReviewerModel = createServerFn({ method: "POST" })
       throw new Error("Reviewer or expert access required");
     const { assertWithinLimit } = await import("./server-utils.server");
     await assertWithinLimit("reviewer-model-save", context.userId, 60, 3600);
-    const result = data.evaluate ? calculateModel(data.payload) : null;
+    const result = data.evaluate ? { ...calculateModel(data.payload), reviewedAt: reviewStamp(true, new Date().toISOString()), reviewedBy: context.userId, citations: data.payload.citations } : null;
     const values = {
       title:
         data.payload.company || (data.language === "en" ? "Untitled assessment" : "تقييم غير مسمى"),

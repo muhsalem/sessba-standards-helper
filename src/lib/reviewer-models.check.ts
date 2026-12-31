@@ -63,3 +63,18 @@ assert.equal(
 );
 assert.equal(modelReady({ ...p, figures: { ...p.figures, totalRevenue: 0 } }), false);
 console.log("Reviewer model document and calculation tests passed");
+
+const { reviewStamp, decisionCitationSchema } = await import("./fiqh-resolutions");
+const { documentText } = await import("./reviewer-models");
+assert.equal(reviewStamp(false, "2026-12-30T20:32:00.000Z"), null, "Drafts never claim a review date");
+assert.equal(reviewStamp(true, "2026-12-30T20:32:00.000Z"), "2026-12-30T20:32:00.000Z");
+assert.throws(() => reviewStamp(true, "invalid"));
+assert.equal(decisionCitationSchema.safeParse({ target: "riba", referenceId: "made-up", clause: "1", applicability: "Test" }).success, false);
+p.citations = [{ target: "riba", referenceId: "iifa-10", clause: "أولًا", applicability: "Contract interest clause checked" }];
+for (const kind of documentKinds) {
+  const text = documentText(p, kind, "en", 1, "2026-12-30T20:32:00.000Z");
+  assert.ok(text.includes("https://iifa-aifi.org/ar/1598.html"));
+  assert.ok(text.includes("2026-12-30T20:32:00.000Z"));
+  assert.ok(text.includes("Contract interest clause checked"));
+}
+assert.equal(modelPayloadSchema.parse({ ...p, citations: undefined }).citations.length, 0, "Older saved files remain readable without fabricated references");

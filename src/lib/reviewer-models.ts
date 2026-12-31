@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { citationText, decisionCitationSchema } from "./fiqh-resolutions";
 import { axes, calculateAssessment, gateChecks, methodologyVersion } from "./ssesba-data";
 import type { Lang } from "./ssesba-data";
 
@@ -105,6 +106,7 @@ export const financialFields = [
 ] as const;
 const amount = z.number().finite().min(0).max(1e15).nullable();
 export const modelPayloadSchema = z.object({
+  citations: z.array(decisionCitationSchema).max(60).default([]),
   company: z.string().trim().max(200),
   activity: z.string().trim().max(3000),
   period: z.string().trim().max(100),
@@ -174,6 +176,7 @@ export function initialModel(key: ModelKey, lang: Lang): ModelPayload {
         implementation: `مسودة — سجل أدلة التنفيذ\nالأدلة القطاعية المطلوبة: ${template.checks.ar}\nلكل بند أهلية ومحور: رقم الوثيقة، الجهة المصدرة، التاريخ، فترة التقرير، الصفحة أو البند، نتيجة التدقيق وحالة التحقق.\nالأدلة المالية: قوائم مالية موقعة، كشوف الديون والودائع، تحليل الإيرادات، النقد والذمم، ومصدر القيمة السوقية عند استخدامها. تُطابق الأرقام مع فترة واحدة وعملة واحدة.\nالسجلات الغائبة أو غير المتحققة تبقى معلقة. لا يوفر هذا النموذج أدلة حقيقية عن كيان محدد.\nالمعالجة: المخالفة، المسؤول، الموعد المستهدف، ودليل الإغلاق؛ لا يُنشأ حكم تطهير أو زكاة آلي.\nيُستكمل السجل بالمراجع الفعلية المتحققة ويربط كل مرجع بالحقل المعني أدناه.`,
       };
   return {
+    citations: [],
     company: "",
     activity: template.scope[lang],
     period: "",
@@ -250,9 +253,10 @@ export function documentText(
   kind: (typeof documentKinds)[number],
   lang: Lang,
   version: number,
+  reviewedAt: string | null = null,
 ) {
   return (
-    `${documentTitles[kind][lang]} — SSESBA\n${p.company || (lang === "en" ? "Unnamed entity" : "كيان غير مسمى")}\n${p.period} · ${p.currency}\n${methodologyVersion} · v${version}\n\n${p.documents[kind]}\n\n` +
+    `${documentTitles[kind][lang]} — SSESBA\n${p.company || (lang === "en" ? "Unnamed entity" : "كيان غير مسمى")}\n${p.period} · ${p.currency}\n${methodologyVersion} · v${version}\n\n${p.documents[kind]}\n\n${lang === "en" ? "Last saved assessment review (UTC)" : "آخر مراجعة تقييم محفوظة (UTC)"}: ${reviewedAt ?? (lang === "en" ? "Not reviewed" : "لم يُراجع")}\n${lang === "en" ? "Decision references (unlinked decisions pending documentation)" : "مراجع القرارات (غير المرتبط ينتظر التوثيق)"}\n${citationText(p.citations, lang)}\n\n` +
     (kind === "implementation"
       ? [
           ...gateChecks.map(

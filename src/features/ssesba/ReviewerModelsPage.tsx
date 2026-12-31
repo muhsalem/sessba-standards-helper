@@ -1,3 +1,4 @@
+import { decisionTargets, fiqhResolutions } from "@/lib/fiqh-resolutions";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -58,6 +59,7 @@ export function ReviewerModelsPage({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [documentKind, setDocumentKind] = useState<(typeof documentKinds)[number]>("foundation");
+  const [reviewedAt, setReviewedAt] = useState<string | null>(null);
   const [evaluated, setEvaluated] = useState(false);
   const result = evaluated && modelReady(payload) ? calculateModel(payload) : null;
   const template = modelTemplates.find((x) => x.key === key) ?? modelTemplates[0];
@@ -67,6 +69,7 @@ export function ReviewerModelsPage({ lang }: { lang: Lang }) {
     setPayload(next);
     setDirty(true);
     setEvaluated(false);
+    setReviewedAt(null);
   }
   function canSwitch() {
     return (
@@ -83,6 +86,7 @@ export function ReviewerModelsPage({ lang }: { lang: Lang }) {
     setStored(false);
     setDirty(false);
     setEvaluated(false);
+    setReviewedAt(null);
   }
   function open(row: SavedRow) {
     if (!canSwitch()) return;
@@ -99,6 +103,8 @@ export function ReviewerModelsPage({ lang }: { lang: Lang }) {
     setStored(true);
     setDirty(false);
     setEvaluated(Boolean(row.result));
+    const savedResult = row.result;
+    setReviewedAt(savedResult && typeof savedResult === "object" && !Array.isArray(savedResult) && typeof savedResult["reviewedAt"] === "string" ? savedResult["reviewedAt"] : null);
   }
   async function persist(evaluate: boolean) {
     setBusy(true);
@@ -118,6 +124,8 @@ export function ReviewerModelsPage({ lang }: { lang: Lang }) {
       setStored(true);
       setDirty(false);
       setEvaluated(evaluate);
+      const savedResult = row.result;
+      setReviewedAt(savedResult && typeof savedResult === "object" && !Array.isArray(savedResult) && typeof savedResult["reviewedAt"] === "string" ? savedResult["reviewedAt"] : null);
       await qc.invalidateQueries({ queryKey: ["reviewer-models"] });
       toast.success(t("حُفظ الملف في حسابك", "File saved to your account"));
     } catch {
@@ -132,7 +140,7 @@ export function ReviewerModelsPage({ lang }: { lang: Lang }) {
     }
   }
   function download(kind: (typeof documentKinds)[number]) {
-    const blob = new Blob(["\ufeff", documentText(payload, kind, lang, version)], {
+    const blob = new Blob(["\ufeff", documentText(payload, kind, lang, version, reviewedAt)], {
       type: "text/plain;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
@@ -235,6 +243,24 @@ export function ReviewerModelsPage({ lang }: { lang: Lang }) {
                         : t("مسودة جديدة", "New draft")}
                   </span>
                 </header>
+                <p className="mt-4 text-sm">{t("آخر مراجعة تقييم محفوظة (UTC)", "Last saved assessment review (UTC)")}: {reviewedAt ?? t("لم يُراجع — المسودات لا تحمل تاريخ مراجعة", "Not reviewed — drafts have no review date")}</p>
+                <details className="mt-5 rounded-lg border p-4">
+                  <summary className="cursor-pointer font-semibold">{t("ربط القرارات بالوثائق الرسمية", "Link decisions to official documents")}</summary>
+                  <p className="my-3 text-sm">{t("حدد البند ووجه الانطباق لكل قرار. غير المرتبط ينتظر التوثيق؛ وجود الرابط لا يعني اعتماد الهيئة. لا تنسب أوزان المنهجية إلى المجمع.", "Identify the clause and applicability for each decision. Unlinked decisions await documentation; a link is not board approval. Methodology weights are not academy resolutions.")}</p>
+                  {decisionTargets.map(target => {
+                    const citation = payload.citations.find(c => c.target === target);
+                    const label = gateChecks.find(c => c.id === target)?.[lang] ?? axes.find(a => a.id === target)?.[lang] ?? (target === "risk" ? t("المخاطر الشرعية", "Shariah risk") : t("النتيجة الأولية", "Preliminary outcome"));
+                    return <fieldset key={target} className="my-4 border-t pt-3"><legend className="font-medium">{label}</legend>
+                      <label className="block text-sm">{t("وثيقة القرار", "Resolution document")}<select className={field} value={citation?.referenceId ?? ""} onChange={e => {
+                        const ref = fiqhResolutions.find(r => r.id === e.target.value);
+                        edit({ ...payload, citations: [...payload.citations.filter(c => c.target !== target), ...(ref ? [{ target, referenceId: ref.id, clause: citation?.clause ?? "", applicability: citation?.applicability ?? "" }] : [])] });
+                      }}><option value="">{t("بانتظار التوثيق", "Pending documentation")}</option>{fiqhResolutions.map(r => <option key={r.id} value={r.id}>{r[lang]} · {r.number}</option>)}</select></label>
+                      {citation && <><a href={fiqhResolutions.find(r => r.id === citation.referenceId)?.url} target="_blank" rel="noopener noreferrer" className="my-2 block text-sm underline">{t("افتح الوثيقة الرسمية", "Open official document")}</a>
+                        <label className="block text-sm">{t("البند أو الفقرة", "Clause or paragraph")}<Input className="mt-2" value={citation.clause} maxLength={300} onChange={e => edit({ ...payload, citations: payload.citations.map(c => c.target === target ? { ...c, clause: e.target.value } : c) })} /></label>
+                        <label className="mt-2 block text-sm">{t("تعليل انطباق القرار", "Applicability rationale")}<Textarea className="mt-2" value={citation.applicability} maxLength={2000} onChange={e => edit({ ...payload, citations: payload.citations.map(c => c.target === target ? { ...c, applicability: e.target.value } : c) })} /></label></>}
+                    </fieldset>;
+                  })}
+                </details>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   {(["company", "period", "currency"] as const).map((k, i) => (
                     <label key={k} className="text-sm font-medium">
